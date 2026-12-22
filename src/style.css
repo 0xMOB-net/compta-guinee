@@ -60,3 +60,36 @@ aside{overflow:auto}.nav{gap:3px}.nav button{padding:10px 12px}.side-label{margi
 .public-mode .side-end small{visibility:hidden}
 @media(max-width:760px){.topbar .mobile-brand{font-size:16px;white-space:nowrap;letter-spacing:-.4px}.topbar .top-actions{flex-shrink:0}.topbar .top-market{display:flex;padding:7px 9px;min-height:36px;font-size:12px}.topbar .top-market span{display:inline}.mobile-nav button>span:last-child{font-size:11px}}
 @media(max-width:350px){.topbar{padding:0 10px}.topbar .mobile-brand{font-size:14px;gap:5px}.topbar .top-market{padding:7px}.market-return-card{padding:14px}}
+
+/* V5 — marketplace first: one search control, compact discovery and account sync. */
+[hidden]{display:none!important}
+.market-discovery{background:var(--dark);padding:24px;border-radius:20px;color:white}
+.market-discovery h1{font-size:clamp(23px,3vw,34px);line-height:1.13;letter-spacing:-.8px;margin:0 0 16px;color:white}
+.market-search-field{display:flex;align-items:center;gap:12px;background:white;color:var(--dark);border-radius:12px;padding:0 13px;min-height:54px;width:100%;box-sizing:border-box}
+.market-search-field>.icon{flex-shrink:0;width:22px;height:22px}
+.market-search-field input{width:100%;min-width:0;border:0;background:transparent;padding:12px 0;color:var(--ink);font-size:16px;box-shadow:none;outline:none}
+.market-search-field:focus-within{outline:2px solid var(--lime);outline-offset:3px}
+.market-clear{display:grid;place-items:center;flex-shrink:0;padding:7px;background:var(--bg);color:var(--dark);border-radius:50%;width:32px;height:32px}
+.market-clear .icon{width:16px;height:16px}
+.market-refine{display:flex;gap:10px;align-items:center;margin-top:12px}
+.market-location{display:flex;align-items:center;min-width:0;gap:5px;color:var(--lime)}
+.market-location>.icon{width:18px;height:18px;flex-shrink:0}
+.market-refine select{min-width:0;width:auto;background:#ffffff14;border:1px solid #ffffff3d;border-radius:9px;color:white;font-size:14px;min-height:42px}
+.market-refine select option{background:white;color:var(--ink)}
+.market-results-head{display:flex;align-items:center;justify-content:space-between;margin:16px 0 12px;gap:10px}
+.market-results-head h2{margin:0;font-size:19px;color:var(--ink);letter-spacing:-.3px}
+.market-reload{min-width:42px;min-height:40px;justify-content:center}
+.market-reload .icon{margin:0}
+.sync-panel{margin-top:16px}
+.sync-panel-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.sync-panel-head h2{margin:0 0 7px;font-size:18px}
+.sync-status{display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-size:12px;line-height:1.4;font-weight:600;overflow-wrap:anywhere}
+.sync-status:before{content:"";width:8px;height:8px;border-radius:50%;background:#a7aaa6;flex-shrink:0}
+.sync-status.synced{color:#176247}.sync-status.synced:before{background:#218757}
+.sync-status.pending:before,.sync-status.syncing:before{background:#cc8c21}
+.sync-status.conflict,.sync-status.error{color:#a2452d}.sync-status.conflict:before,.sync-status.error:before{background:#b94a36}
+.sync-panel .sub{margin:14px 0 10px}.private-sync{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 9px}
+.sync-choice{padding:14px;background:var(--bg);border:1px solid var(--line);border-radius:10px;margin:10px 0}
+.sync-choice p{margin:7px 0;color:var(--muted)}.remember-device{margin:12px 0;font-size:13px;align-items:flex-start}
+@media(max-width:760px){.market-discovery{padding:16px;border-radius:15px}.market-discovery h1{font-size:24px;margin-bottom:12px}.market-search-field{min-height:49px;gap:9px;padding:0 10px}.market-search-field input{font-size:16px}.market-search-field>.icon{width:20px;height:20px}.market-refine{margin-top:9px;gap:7px;flex-wrap:wrap}.market-refine select{font-size:16px;min-height:40px;max-width:100%;padding:6px}.market-location{flex:1;min-width:150px}.market-location select{flex:1}.market-refine>select{flex:0 1 auto;max-width:48%}.market-results-head{margin:12px 0 9px}.market-results-head h2{font-size:18px}.market-categories{margin-top:14px}.public-mode .topbar .mobile-brand{font-size:18px}}
+@media(max-width:350px){.market-discovery{padding:12px}.market-discovery h1{font-size:21px}.market-refine select{font-size:14px}.market-refine>select{max-width:46%}.market-location{min-width:134px}.market-search-field input::placeholder{font-size:14px}}

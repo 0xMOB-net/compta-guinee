@@ -49,11 +49,11 @@ dashboard = function() {
 };
 const baseSettings = settingsPage;
 settingsPage = function() {
-  return baseSettings().replace(/Version pilote [\d.]+/,"Version pilote 4.2.2")+
+  return baseSettings().replace(/Version pilote [\d.]+/,"Version pilote 5.0.0")+syncPanel()+(loginId()?'<section class="panel">'+setting("download","Copies de conflit","Conservez ou exportez les versions écartées.",btn("Voir les copies","syncArchives","small"))+'</section>':"")+
     '<section class="panel"><div class="panel-head"><h2>Espaces</h2></div>'+
     setting("market","Madina Marché","Recherchez des produits sur le marché public.",btn("Ouvrir","marketNav","small","market"))+
     setting("house","Mes logements","Loyers et gestion privée.",'<button class="btn small" data-nav="rentals">Ouvrir</button>')+
-    setting("user","Mon compte","Vitrine, annonces et sauvegarde en ligne.",'<button class="btn small" data-nav="marketAccount">Ouvrir</button>')+'</section>';
+    setting("user","Mon compte","Vitrine, annonces et synchronisation privée.",'<button class="btn small" data-nav="marketAccount">Ouvrir</button>')+'</section>';
 };
 const baseNavTo = navTo;
 navTo = function(route) {
@@ -85,13 +85,20 @@ render = function() {
   const title=$(".mobile-brand");
   if(title)title.innerHTML='<div class="logomark">'+ic(publicMode?"market":"box")+'</div>'+(publicMode?"Madina Marché":"Ma boutique");
   const sideBrand=$(".brand small");
-  if(sideBrand)sideBrand.textContent=publicMode?"Madina Marché":"Gestion privée";
+  if(sideBrand)sideBrand.textContent=publicMode?"Acheter et vendre":"Compta Guinée";
+  const brandName=$(".brand b");
+  if(brandName)brandName.textContent=publicMode?"Madina Marché":"Ma boutique";
+  const brandMark=$(".brand .logomark");
+  if(brandMark)brandMark.innerHTML=ic(publicMode?"market":"box");
+  const main=$(".main");
+  if(main&&!publicMode&&loginId())main.insertAdjacentHTML("afterbegin",'<div class="private-sync">'+syncStatusMarkup()+'<button class="btn small" data-sync-conflict '+(syncState.kind==="conflict"?"":"hidden")+' data-action="syncConflict">Examiner</button></div>');
   const sideLabel=$(".side-label");
   if(sideLabel)sideLabel.textContent=publicMode?"Marché public":"Ma boutique";
   const crumb=$(".crumb");
-  if(crumb&&publicMode)crumb.textContent="Madina Marché / "+(page==="market"?"Explorer":"Mon compte");
+  if(crumb&&publicMode)crumb.textContent=page==="market"?"Explorer le marché":"Mon compte";
   const avatar=$(".top-actions .avatar");
-  if(avatar){avatar.dataset.nav="marketAccount";avatar.innerHTML=ic("user");avatar.title="Mon compte";avatar.setAttribute("aria-label","Mon compte")}
+  if(avatar&&publicMode){avatar.hidden=true;}
+  if(avatar&&!publicMode){avatar.dataset.nav="marketAccount";avatar.innerHTML=ic("user");avatar.title="Mon compte";avatar.setAttribute("aria-label","Mon compte")}
   const install=$(".top-actions .install");
   if(install&&!publicMode){
     install.classList.add("top-market");
@@ -103,8 +110,14 @@ render = function() {
 };
 const routeBaseAction = action;
 action = function(value) {
-  const [name, tab] = value.split(":");
+  const [name, tab, detail] = value.split(":");
   switch(name){
+    case "syncNow":runSync({manual:true});return;
+    case "syncConflict":syncConflictModal();return;
+    case "syncResolve":resolveSync(tab);return;
+    case "syncExport":exportSyncCopy(tab);return;
+    case "syncArchives":syncArchivesModal();return;
+    case "syncArchive":syncArchiveExport(tab,detail);return;
     case "browse":browseMarket(tab);return;
     case "marketNav":browseMarket();return;
     case "cashNav":navTo("cash");return;
@@ -121,3 +134,5 @@ render();
 loadMarket();
 if(loginId())loadOwn(false);
 if(deep&&UUID_RE.test(deep))listingDetail(deep);
+syncStart();
+window.addEventListener("online",()=>{if(page==="market")loadMarket();if(page==="marketAccount"&&loginId())loadOwn()});

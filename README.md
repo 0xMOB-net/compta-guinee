@@ -1,22 +1,42 @@
-# Compta Guinée + Madina Marché — pilote V4.1
+# Compta Guinée · Madina Marché — V4.2 (pilote)
+[Ouvrir l'application](https://0xmob-net.github.io/compta-guinee/)
 
-Une PWA en français et francs guinéens avec deux espaces séparés :
-- **Madina Marché** : annonces de particuliers, articles de grossistes, boutiques publiques, biens à vendre ou louer et services. Filtres, favoris, photos compressées, WhatsApp, appel, partage URL, signalements.
-- **Gestion privée** : catalogue, stock, cartons, ventes, crédits, caisse, bilan, locations et loyers. Les données V3 sont conservées sur l'appareil (même clé de stockage). Publication manuelle : seules les informations explicitement confirmées deviennent publiques.
-- Connexion par identifiant choisi et mot de passe (12 caractères minimum), code de récupération unique, sans SMS payant. Le numéro affiché est déclaré par le vendeur et n'est pas vérifié. Conservez le code. L'application n'envoie pas de SMS ni d'email.
-- Comptabilité et loyers hors ligne, marché en ligne. Sauvegarde JSON et copie en ligne manuelle et isolée par compte. Pas de synchronisation automatique ou de multi-utilisateurs. Les données locales restent sur l'appareil, même après déconnexion du marché.
-- Pour toute transaction, contacter le vendeur et vérifier le bien ; aucun paiement en ligne, livraison ou séquestre n'est implémenté.
-- Les annonces et leurs photos sont publiques ; ne publiez ni pièces d'identité ni données privées. Les signalements sont enregistrés pour modération dans Supabase (pas de tableau de modération utilisateur pour le pilote).
+PWA en français et francs guinéens (FG), installable depuis le navigateur Android/iOS.
+Madina Marché est l'écran d'accueil public. Mon compte → Ma boutique ouvre la gestion privée. Le bouton Marché ramène au canal public.
 
-## Hébergement
-Branche main, racine GitHub Pages pour le prototype de test gratuit. Pour exploitation commerciale/abonnements, utiliser un hébergement adapté.
-Supabase dédié : schéma dans schema.sql ; fonction de création/récupération du compte register.ts (déployée comme cg-register). config.js contient uniquement l'URL et la clé publishable. Ne jamais placer de clé secrète ou service_role dans le frontend.
-La fonction de compte possède des quotas globaux et par identifiant/IP. Les limites gratuites, stockage et abus doivent être surveillés avant une ouverture à grande échelle. Les photos publiques peuvent rester accessibles via leur URL tant qu'elles sont stockées.
-RLS et droits explicites sur les tables, données secrètes CG credentials/limits accessibles uniquement au serveur ; pas de politique client par conception.
+## Organisation
+    index.html               Point d'entrée et politique de sécurité
+    manifest.webmanifest     Installation PWA
+    sw.js                    Cache hors ligne versionné
+    src/
+      app.js                 Modèle local, stockage séparé, shell, base des opérations
+      pro.js                 Commerce, caisse, ventes, rapports, personnalisation
+      wholesale.js           Conditionnements et distribution
+      config.js              URL et clé publique Supabase uniquement
+      market.js              Annonces, recherche, vitrine, compte, sauvegarde
+      rentals.js             Biens et loyers
+      navigation.js          Routage public/privé, intégration et démarrage
+      style.css              Design responsive
+    backend/                 Schéma et migrations SQL, fonction compte
+    tests/                   Tests modèle, balises et parcours mobiles
+    docs/                    Architecture, limites, maintenance
+    .github/workflows/       Contrôle qualité
 
-## Tests
-Migration complémentaire : hardening-v4.1.sql (droits d’écriture réservés aux comptes créés par cg-register).
-Le contrôle mobile utilise qa-mobile.py et GitHub Actions (appareil Android et iPhone simulés). Compte de test fictif, aucun vrai client, aucune transaction. Nettoyage du compte de test dans Supabase après l’exécution.
-`node check-model.cjs` (modèle V3 et V4).
-Sur téléphone, ouvrir le lien HTTPS puis Installer/Sur l'écran d'accueil. Une première connexion est nécessaire.
-Avant mise en production : tests d'installation Android/iOS, audit de sécurité externe, CAPTCHA/anti-abus avancé, système de modération, sauvegardes serveur, plan de révocation des sessions, vérification des contacts, conditions et politique de confidentialité, intégration paiement homologuée et webhooks vérifiés côté serveur.
+Les anciens fichiers V4.1 présents à la racine du dépôt ne sont plus chargés par V4.2. Ils sont conservés provisoirement pour compatibilité avec les anciens caches. Modifier exclusivement les sources dans src/.
+
+## Démarrer en local
+
+    python3 -m http.server 8080
+
+Ouvrir http://localhost:8080. Ne pas utiliser file:// pour le service worker. Les annonces communiquent avec le Supabase pilote réel : ne publier que des annonces réelles ou clairement techniques à retirer.
+
+    node tests/check-model.cjs
+    python3 tests/check-html.py
+
+Le test mobile live utilise Playwright (tests/qa-mobile.py) dans GitHub Actions sur Ubuntu 24.04. Il crée un unique compte fictif et retire ses annonces. Nettoyer le compte technique après le test.
+
+## Données, sécurité et limites
+Les comptes du marché utilisent un identifiant choisi, mot de passe de 12 caractères minimum et code de secours. Les numéros vendeurs ne sont pas vérifiés. Les écritures Supabase sont protégées par RLS ; ne jamais publier une clé service_role. Les photos et annonces publiques sont visibles de tous.
+La comptabilité est locale et séparée par compte sur un même navigateur, avec un espace invité. Les anciennes données restent intactes et sont copiées uniquement après confirmation par leur propriétaire. Pas de chiffrement local, de synchronisation automatique ou de gestion d'équipe. Export JSON et copie en ligne manuelle. L'installation PWA n'exige aucun compte ChatGPT.
+Les signalements sont enregistrés pour modération. Aucun paiement, abonnement, livraison ou séquestre en ligne n'est implémenté.
+Avant ouverture commerciale : audit indépendant, vérification des contacts, modération, sauvegardes, règles de confidentialité et de publication, hébergement approprié et intégration serveur d'un prestataire de paiement.

@@ -1,10 +1,11 @@
 """One-off end-to-end testing against the live public pilot; synthetic isolated account.
 No credentials or real customer data are printed. Manually remove the dedicated QA account after run.
 """
-import os, re, secrets, time, urllib.request, json
+import os, re, secrets, time, urllib.request, urllib.parse, json
+from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 URL="https://0xmob-net.github.io/compta-guinee/"
-BUILD="4.2"
+BUILD="4.2.1"
 TEST="cgmobile_"+os.getenv("GITHUB_RUN_ID",secrets.token_hex(4))[-12:]
 PW="Qa!"+secrets.token_urlsafe(27)
 def log(s): print("PASS "+s,flush=True)
@@ -180,6 +181,34 @@ def market(p,browser,pid):
     assert get_product(p)==pid
     action(p,"logout");assert_market(p)
     log("Modification, vendu, republié, retrait, sauvegarde/restauration, déconnexion/reconnexion")
+def cleanup():
+    # Always hide the test shop and archive its listings, including on assertion failures.
+    config=(Path(__file__).resolve().parents[1]/"src/config.js").read_text()
+    base,key=re.findall(r'"([^"]+)"',config)[1:3]
+    headers={"apikey":key,"Content-Type":"application/json"}
+    def request(method,path,body=None):
+        req=urllib.request.Request(base+path,headers=headers,method=method,data=json.dumps(body).encode() if body is not None else None)
+        with urllib.request.urlopen(req,timeout=20) as res:
+            data=res.read()
+            return json.loads(data) if data else None
+    try:
+        session=request("POST","/auth/v1/token?grant_type=password",{"email":TEST+"@login.comptaguinee.invalid","password":PW})
+    except Exception:
+        print("Nettoyage : aucun compte accessible (vérifier le compte technique si inscription partielle).",flush=True)
+        return
+    headers["Authorization"]="Bearer "+session["access_token"]
+    owner=session["user"]["id"]
+    try:
+        assert session["user"]["email"]==TEST+"@login.comptaguinee.invalid"
+        rows=request("GET","/rest/v1/cg_listings?"+urllib.parse.urlencode({"select":"id,image_path","owner_id":"eq."+owner}))
+        for row in rows:
+            request("PATCH","/rest/v1/cg_listings?id=eq."+row["id"],{"status":"archived","image_path":None})
+            if row["image_path"]:
+                request("DELETE","/storage/v1/object/cg-market-photos",{"prefixes":[row["image_path"]]})
+        request("PATCH","/rest/v1/cg_shops?owner_id=eq."+owner,{"visible":False})
+        log("Nettoyage des annonces, photos et vitrine techniques")
+    finally:
+        request("POST","/auth/v1/logout",{})
 def wait_for_deploy():
     for _ in range(25):
         try:
@@ -187,7 +216,7 @@ def wait_for_deploy():
                 if 'name="application-version" content="'+BUILD+'"' in r.read().decode():return
         except Exception: pass
         time.sleep(8)
-    raise RuntimeError("Déploiement 4.2 non disponible")
+    raise RuntimeError("Déploiement 4.2.1 non disponible")
 if __name__=="__main__":
     print("Compte technique :",TEST,flush=True)
     wait_for_deploy()
@@ -196,11 +225,19 @@ if __name__=="__main__":
         ctx=browser.new_context(**pw.devices["Pixel 7"],accept_downloads=True)
         page=launch_page(ctx); errors=[];page.on("pageerror",lambda e:errors.append(str(e)))
         width(page,"Android accueil");pid=ledger(page,"Android Pixel 7 simulé")
-        market(page,browser,pid)
-        assert not errors, "Erreurs JavaScript : "+str(errors[:3])
-        ctx.close();browser.close()
+        failure=None
+        try:
+            market(page,browser,pid)
+            assert not errors, "Erreurs JavaScript : "+str(errors[:3])
+        except Exception as exc:
+            failure=exc
+            print("ECHEC marché mobile : "+str(exc),flush=True)
+        finally:
+            cleanup()
+            ctx.close();browser.close()
         browser=pw.webkit.launch()
         ctx=browser.new_context(**pw.devices["iPhone 13"],accept_downloads=True)
         page=launch_page(ctx);width(page,"iPhone accueil");ledger(page,"iPhone 13 WebKit simulé")
         ctx.close();browser.close()
+        if failure: raise failure
     print("QA mobile complète — succès",flush=True)

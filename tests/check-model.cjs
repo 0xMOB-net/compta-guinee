@@ -55,7 +55,8 @@ assert.ok(run('listingTile({...SAMPLE[0],title:"<img onerror=alert(1)>"})').incl
 assert.ok(run('rentalsPage()').includes("Mes logements"));
 assert.equal(run('rentOwing({status:"occupied",start:"2025-01-01",rent:1000000,payments:[{month:"2025-02",amount:600000}]},"2025-02")'),400000);
 assert.equal(run('rentDue({status:"free",rent:1000000,payments:[]},"2025-02")'),0);
-console.log("PASS : marché, affichage sécurisé, contact guinéen, gestion des loyers.");
+assert.equal(run('marketTitleFilter("riz_25")'),"ilike.%riz\\_25%");
+console.log("PASS : marché, affichage sécurisé, recherche littérale, contact guinéen, gestion des loyers.");
 
 // Verify route separation and account data isolation in the actual script load order.
 ctx.location={search:""}; ctx.URLSearchParams=URLSearchParams;

@@ -4,10 +4,6 @@ on:
   push:
     paths:
       - index.html
-      - sw.js
-      - 'src/**'
-      - 'tests/**'
-      - .github/workflows/mobile-qa.yml
 permissions:
   contents: read
 jobs:

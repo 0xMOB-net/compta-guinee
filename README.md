@@ -1,4 +1,4 @@
-# Madina Marché — V5.0 (pilote)
+# Madina Marché — V5.0.1 (pilote)
 [Ouvrir l'application](https://0xmob-net.github.io/compta-guinee/)
 
 PWA en français et francs guinéens (FG), installable depuis le navigateur Android/iOS.

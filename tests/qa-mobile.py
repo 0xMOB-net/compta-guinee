@@ -5,7 +5,7 @@ import os, re, secrets, time, urllib.request, urllib.parse, json
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 URL="https://0xmob-net.github.io/compta-guinee/"
-BUILD="5.0.0"
+BUILD="5.0.1"
 TEST="cgmobile_"+os.getenv("GITHUB_RUN_ID",secrets.token_hex(4))[-12:]
 PW="Qa!"+secrets.token_urlsafe(27)
 def log(s): print("PASS "+s,flush=True)
@@ -199,7 +199,7 @@ def market(p,browser,pid):
     assert get_product(q)==pid
     # Offline edit on first phone, automatic upload upon reconnect, pull on second.
     action(p,"privateNav");nav(p,"settings");p.context.set_offline(True)
-    action(p,"shop");field(p,"shop","QA synchronisation hors ligne");submit(p);done(p)
+    action(p,"profile");field(p,"shop","QA synchronisation hors ligne");submit(p);done(p)
     assert db(p)["shop"]=="QA synchronisation hors ligne"
     expect(p.locator("[data-sync-status]").first).to_contain_text("Hors connexion")
     p.context.set_offline(False)
@@ -209,8 +209,8 @@ def market(p,browser,pid):
     log("Synchronisation automatique entre deux appareils, reprise après coupure et restauration privée")
     # Two offline edits based on the same revision must not silently overwrite.
     action(q,"privateNav");nav(q,"settings");q.context.set_offline(True);p.context.set_offline(True)
-    action(p,"shop");field(p,"shop","QA version A");submit(p);done(p)
-    action(q,"shop");field(q,"shop","QA version B");submit(q);done(q)
+    action(p,"profile");field(p,"shop","QA version A");submit(p);done(p)
+    action(q,"profile");field(q,"shop","QA version B");submit(q);done(q)
     p.context.set_offline(False)
     expect(p.locator("[data-sync-status]").first).to_contain_text("Synchronisé",timeout=40000)
     q.context.set_offline(False)
@@ -265,7 +265,7 @@ def wait_for_deploy():
                 if 'name="application-version" content="'+BUILD+'"' in r.read().decode():return
         except Exception: pass
         time.sleep(8)
-    raise RuntimeError("Déploiement 5.0.0 non disponible")
+    raise RuntimeError("Déploiement 5.0.1 non disponible")
 if __name__=="__main__":
     print("Compte technique :",TEST,flush=True)
     wait_for_deploy()

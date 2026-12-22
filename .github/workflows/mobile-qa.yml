@@ -1,0 +1,24 @@
+name: Contrôle mobile PWA
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - qa-mobile.py
+      - .github/workflows/mobile-qa.yml
+permissions:
+  contents: read
+jobs:
+  mobile:
+    name: Android et iPhone simulés
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tests du modèle
+        run: node check-model.cjs
+      - name: Installer Playwright (version épinglée)
+        run: |
+          python -m pip install playwright==1.56.0
+          python -m playwright install --with-deps chromium webkit
+      - name: Contrôle navigateur et vrai service en ligne
+        run: python -u qa-mobile.py

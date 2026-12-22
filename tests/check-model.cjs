@@ -48,6 +48,8 @@ run(fs.readFileSync(src("config.js"),"utf8"));
 run(fs.readFileSync(src("market.js"),"utf8"));
 run(fs.readFileSync(src("rentals.js"),"utf8"));
 run(fs.readFileSync(src("trainings.js"),"utf8"));
+run(fs.readFileSync(src("chat.js"),"utf8"));
+run(fs.readFileSync(src("receipts.js"),"utf8"));
 assert.equal(run('phoneNorm("620 00 00 00")'),"224620000000");
 assert.throws(()=>run('phoneNorm("123")'),/numéro guinéen/);
 assert.ok(run('marketBody()').includes("Achetez et vendez en Guinée"));
@@ -100,13 +102,13 @@ assert.equal(run("page"),"market");
 assert.ok(nodes["#app"].innerHTML.includes("Madina Marché"));
 assert.ok(!run('navigation(true)').includes('data-nav="products"'));
 assert.ok(!run('navigation(false)').includes('data-nav="dashboard"'));
-assert.ok(run('navigation(true)').includes('browse:boutiques'));
+assert.ok(run('navigation(true)').includes('chatInbox'));
 run('page="marketAccount";render()');
 assert.ok(nodes["#app"].innerHTML.includes("Ma boutique"));
 assert.ok(nodes["#app"].innerHTML.includes('data-action="privateNav"'));
 run('page="dashboard";render()');
 assert.ok(run('navigation(true)').includes('data-nav="products"'));
-assert.ok(!run('navigation(true)').includes('browse:boutiques'));
+assert.ok(!run('navigation(true)').includes('chatInbox'));
 assert.ok(nodes["#app"].innerHTML.includes('data-action="marketNav"'));
 const guest=run('JSON.stringify(db)');
 run('save();switchWorkspace("11111111-1111-4111-8111-111111111111")');
@@ -122,7 +124,7 @@ console.log("PASS : chargement séquentiel des scripts, navigation publique/priv
 if(process.env.QA_HTML_DIR){
   const dir=process.env.QA_HTML_DIR;
   fs.mkdirSync(dir,{recursive:true});
-  for(const name of ["market","marketAccount","trainings","trainingAccount","dashboard","products","sales","moves","cash","reports","rentals","settings"]){
+  for(const name of ["market","marketAccount","trainings","trainingAccount","messages","dashboard","products","sales","moves","cash","reports","rentals","settings"]){
     run('page='+JSON.stringify(name)+';render()');
     fs.writeFileSync(require("node:path").join(dir,name+".html"),nodes["#app"].innerHTML);
   }
@@ -133,3 +135,16 @@ if(process.env.QA_HTML_DIR){
   run('trainAccountOwner=loginId();ownedTrainings=[testCourse];myEnrollments=[{id:testCourse.id,training_id:testCourse.id,course_title:"Atelier test",course_date:"2027-01-01",organizer:"Test",status:"accepted"}];page="trainingAccount";render()');
   fs.writeFileSync(require("node:path").join(dir,"signed-training.html"),nodes["#app"].innerHTML);
 }
+
+assert.ok(run('marketBody().indexOf("marketCat:Alimentation") < marketBody().indexOf("trainBrowse")'));
+assert.equal(run('chatPage().includes("Discutez avec les vendeurs")'),!run('loginId()'));
+run('cgSession={user:{id:"11111111-1111-4111-8111-111111111111",email:"tech@login.comptaguinee.invalid"}};chatOwner=loginId();chatSelected={id:"33333333-3333-4333-8333-333333333333",listing_id:"44444444-4444-4444-8444-444444444444",buyer_id:loginId(),seller_name:"Boutique test",listing_title:"Riz"};chatMessages=[{id:"msg-qa",sender_id:loginId(),body:"<img onerror=alert(1)>",created_at:"2026-12-22T12:00:00Z"}];');
+assert.ok(run('chatPage().includes("&lt;img onerror=alert(1)&gt;")'));
+assert.ok(!run('chatPage().includes("<img onerror=alert(1)>")'));
+run('clearChat()');assert.equal(run('chatMessages.length'),0);
+run('db=blank();db.shop="Nimba Distribution";db.products=[{id:"example01",name:"Riz",unit:"pièce",kind:"stock",price:10000,cost:5000,min:1}];addRecord("opening",{lines:[{pid:"example01",qty:20,cost:5000}],total:100000,paid:0});addRecord("sale",{lines:[{pid:"example01",label:"Riz qualité A",qty:12,price:10000,cost:5000,enteredQty:1,enteredUnit:"carton"}],total:120000,paid:70000,method:"credit",customer:"Client QA",receiptProfile:{shop:"Nimba Distribution",address:"Conakry",phone:"620000000",footer:"Merci !"}})');
+const model=run('receiptModel(db.records.at(-1).id)');assert.equal(model.lines[0].quantity,"1 carton");assert.equal(model.lines[0].label,"Riz qualité A");assert.ok(model.due.includes("50"));
+const pdf=Buffer.from(run('receiptPDF(receiptModel(db.records.at(-1).id))'));assert.ok(pdf.subarray(0,8).toString().startsWith("%PDF-1.4"));
+if(process.env.QA_PDF)fs.writeFileSync(process.env.QA_PDF,pdf);
+if(process.env.QA_HTML_DIR){run('chatSelected={id:"33333333-3333-4333-8333-333333333333",listing_id:"44444444-4444-4444-8444-444444444444",buyer_id:loginId(),seller_name:"Boutique test",listing_title:"Riz"};page="messages";render()');fs.writeFileSync(require("node:path").join(process.env.QA_HTML_DIR,"chat-thread.html"),nodes["#app"].innerHTML)}
+console.log("PASS : marché prioritaire, messagerie échappée, vidage compte, reçu PDF et conditionnement.");

@@ -8,7 +8,7 @@ from playwright.sync_api import sync_playwright, expect
 ROOT=Path(__file__).resolve().parents[1]
 BASE,KEY=re.findall(r'"([^"]+)"',(ROOT/'src/config.js').read_text())[1:3]
 URL=os.environ.get('QA_URL','https://0xmob-net.github.io/compta-guinee/')
-BUILD='6.0.0'; QA='cgqt_'+secrets.token_hex(4); PW='Qa!'+secrets.token_urlsafe(27)
+BUILD='7.0.0'; QA='cgqt_'+secrets.token_hex(4); PW='Qa!'+secrets.token_urlsafe(27)
 accounts=[]; course=None; passed=[]
 def log(s): passed.append(s);print('PASS '+s,flush=True)
 def req(method,path,body=None,token=None,expect_code=None):

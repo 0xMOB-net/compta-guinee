@@ -5,7 +5,7 @@ import os, re, secrets, time, urllib.request, urllib.parse, json
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 URL="https://0xmob-net.github.io/compta-guinee/"
-BUILD="6.0.0"
+BUILD="7.0.0"
 TEST="cgmobile_"+os.getenv("GITHUB_RUN_ID",secrets.token_hex(4))[-12:]
 PW="Qa!"+secrets.token_urlsafe(27)
 def log(s): print("PASS "+s,flush=True)
@@ -54,7 +54,9 @@ def ledger(p,description):
     action(p,"marketNav")
     assert_market(p)
     action(p,"browse:boutiques")
-    expect(p.locator('.mobile-nav [data-action="browse:boutiques"]')).to_have_class("active")
+    expect(p.locator('.mobile-nav [data-action="browse:annonces"]')).to_have_class("active")
+    expect(p.locator('#marketSearch')).to_be_visible()
+    action(p,"chatInbox");expect(p.locator('body')).to_contain_text("Discutez avec les vendeurs")
     action(p,"browse:annonces")
     enter_private(p)
     width(p,description+" dashboard")
@@ -124,6 +126,15 @@ def ledger(p,description):
     p.wait_for_function("Boolean(navigator.serviceWorker.controller)",timeout=15000)
     assert p.evaluate("caches.match('./index.html').then(r=>Boolean(r))")
     p.context.set_offline(True)
+    nav(p,"marketAccount");action(p,"privateNav");nav(p,"sales")
+    action(p,"detail:"+sale["id"])
+    action(p,"receipt:"+sale["id"])
+    expect(p.locator(".receipt-v7")).to_contain_text("Client QA")
+    with p.expect_download(timeout=20000) as receipt_dl:action(p,"receiptPDF:"+sale["id"])
+    assert receipt_dl.value.suggested_filename.endswith(".pdf")
+    assert Path(receipt_dl.value.path()).read_bytes().startswith(b"%PDF-1.4")
+    action(p,"close")
+    log(description+": reçu PDF généré hors connexion")
     # First test actual offline navigation and persisted data in the running app.
     nav(p,"marketAccount");action(p,"privateNav")
     assert db(p)["products"][0]["name"]=="Mayonnaise QA carton 12"
@@ -146,10 +157,10 @@ def ledger(p,description):
     p.context.set_offline(False)
     log(description+": articles, cartons, stock, vente cash/crédit, distribution, dépenses, encaissement, loyers, rapports, export et hors ligne")
     return pid
-def signup(p):
+def signup(p,username=TEST,password=PW):
     nav(p,"marketAccount")
     action(p,"auth:signup")
-    field(p,"username",TEST);field(p,"password",PW)
+    field(p,"username",username);field(p,"password",password)
     submit(p)
     expect(p.locator("#recoverySaved")).to_be_visible(timeout=50000)
     p.locator("#recoverySaved").check()
@@ -200,6 +211,30 @@ def market(p,browser,pid):
     view.goto(URL+"?annonce="+lid,wait_until="domcontentloaded")
     expect(view.locator(".listing-detail")).to_be_visible(timeout=30000)
     log("Visiteur anonyme sur 360px : recherche, fiche, contact, favori et lien direct")
+    # Actual private conversations from two independently signed-in mobile contexts.
+    action(view,"close");buyer_name=TEST+"b";buyer_pw="Qa!"+secrets.token_urlsafe(27)
+    print("Compte technique acheteur :",buyer_name,flush=True)
+    signup(view,buyer_name,buyer_pw)
+    view.goto(URL+"?annonce="+lid,wait_until="domcontentloaded")
+    expect(view.locator(".listing-detail")).to_be_visible(timeout=30000)
+    action(view,"chatFrom:"+lid);expect(view.locator("#chatBody")).to_be_visible(timeout=30000)
+    view.locator("#chatBody").fill("Bonjour, carton disponible ? Test technique.")
+    view.locator("#chatComposer button[type=submit]").click()
+    expect(view.locator(".chat-bubble.mine")).to_contain_text("carton disponible",timeout=30000)
+    width(view,"360px conversation")
+    action(p,"chatInbox")
+    row=p.locator(".chat-row").filter(has_text=title)
+    expect(row).to_be_visible(timeout=30000);row.click()
+    expect(p.locator(".chat-bubble.theirs")).to_contain_text("carton disponible",timeout=25000)
+    p.locator("#chatBody").fill("Oui, disponible. Test technique.")
+    p.locator("#chatComposer button[type=submit]").click()
+    expect(view.locator(".chat-bubble.theirs")).to_contain_text("Oui, disponible",timeout=35000)
+    action(p,"chatOptions");action(p,"chatBlock")
+    expect(view.locator("#chatBody")).to_be_disabled(timeout=35000)
+    action(p,"chatOptions");action(p,"chatBlock")
+    expect(view.locator("#chatBody")).to_be_enabled(timeout=35000)
+    log("Messagerie Android : envoi, réponse, synchronisation, blocage et déblocage")
+    nav(p,"marketAccount");expect(own).to_be_visible(timeout=30000)
     visitor.close()
     # Update, mark sold, republish and withdraw.
     action(p,"marketEdit:"+lid);field(p,"price",18000);p.locator('[name=publishConsent]').check();submit(p);done(p)
@@ -292,7 +327,7 @@ def wait_for_deploy():
                 if 'name="application-version" content="'+BUILD+'"' in r.read().decode():return
         except Exception: pass
         time.sleep(8)
-    raise RuntimeError("Déploiement 6.0.0 non disponible")
+    raise RuntimeError("Déploiement 7.0.0 non disponible")
 if __name__=="__main__":
     print("Compte technique :",TEST,flush=True)
     wait_for_deploy()

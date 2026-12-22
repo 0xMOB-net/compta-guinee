@@ -49,7 +49,7 @@ dashboard = function() {
 };
 const baseSettings = settingsPage;
 settingsPage = function() {
-  return baseSettings().replace(/Version pilote [\d.]+/,"Version pilote 4.2")+
+  return baseSettings().replace(/Version pilote [\d.]+/,"Version pilote 4.2.1")+
     '<section class="panel"><div class="panel-head"><h2>Espaces</h2></div>'+
     setting("market","Madina Marché","Recherchez des produits sur le marché public.",btn("Ouvrir","marketNav","small","market"))+
     setting("house","Mes logements","Loyers et gestion privée.",'<button class="btn small" data-nav="rentals">Ouvrir</button>')+

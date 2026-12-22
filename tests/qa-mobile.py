@@ -5,7 +5,7 @@ import os, re, secrets, time, urllib.request, urllib.parse, json
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 URL="https://0xmob-net.github.io/compta-guinee/"
-BUILD="4.2.1"
+BUILD="4.2.2"
 TEST="cgmobile_"+os.getenv("GITHUB_RUN_ID",secrets.token_hex(4))[-12:]
 PW="Qa!"+secrets.token_urlsafe(27)
 def log(s): print("PASS "+s,flush=True)
@@ -111,8 +111,20 @@ def ledger(p,description):
     assert dl.value.suggested_filename.endswith(".json")
     # Verify PWA registration and private data after internet disconnect.
     assert p.evaluate("Promise.race([navigator.serviceWorker.ready.then(()=>true),new Promise(r=>setTimeout(()=>r(false),10000))])")
+    # "ready" alone does not guarantee that the current document is controlled.
+    p.wait_for_function("Boolean(navigator.serviceWorker.controller)",timeout=15000)
+    assert p.evaluate("caches.match('./index.html').then(r=>Boolean(r))")
     p.context.set_offline(True)
-    p.reload(wait_until="domcontentloaded",timeout=25000)
+    # First test actual offline navigation and persisted data in the running app.
+    nav(p,"marketAccount");action(p,"privateNav")
+    assert db(p)["products"][0]["name"]=="Mayonnaise QA carton 12"
+    log(description+": opérations et navigation hors ligne dans la PWA ouverte")
+    try:
+        p.reload(wait_until="domcontentloaded",timeout=25000)
+    except Exception:
+        # WebKit's reload command can fail independently of navigation.
+        # Test a normal fresh navigation as well; do not suppress a second error.
+        p.goto(URL,wait_until="domcontentloaded",timeout=25000)
     assert_market(p)
     enter_private(p)
     assert db(p)["products"][0]["name"]=="Mayonnaise QA carton 12"
@@ -216,7 +228,7 @@ def wait_for_deploy():
                 if 'name="application-version" content="'+BUILD+'"' in r.read().decode():return
         except Exception: pass
         time.sleep(8)
-    raise RuntimeError("Déploiement 4.2.1 non disponible")
+    raise RuntimeError("Déploiement 4.2.2 non disponible")
 if __name__=="__main__":
     print("Compte technique :",TEST,flush=True)
     wait_for_deploy()

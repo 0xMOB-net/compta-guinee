@@ -103,3 +103,48 @@ aside{overflow:auto}.nav{gap:3px}.nav button{padding:10px 12px}.side-label{margi
 .market-applied{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 11px}
 .market-applied>span{padding:7px 9px;border-radius:20px;background:#e6eee7;border:1px solid #d6e0d7;color:var(--dark);font-size:12px;font-weight:600}
 .market-applied .btn{min-height:36px;font-size:12px}
+
+/* Training marketplace — public catalog, private registrations. */
+@media(min-width:1051px){.market-categories{grid-template-columns:repeat(11,minmax(0,1fr))}}
+.training-category span{background:#e2f1e8!important;color:#176044!important}
+.training-hero{background:#eaf3ec;border:1px solid #d5e6db;border-radius:20px;padding:20px;margin:0 0 20px}
+.training-back{display:inline-flex;align-items:center;gap:6px;border:0;background:transparent;color:var(--green);font:inherit;font-weight:700;padding:4px 0 10px;cursor:pointer}
+.training-back svg{width:18px;height:18px}
+.training-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 16px}
+.training-heading h1{font-size:clamp(26px,4vw,36px);line-height:1.12;margin:0;color:#123f37}
+.training-heading p{margin:6px 0 0;color:#456359;font-size:14px}
+.training-hero-icon{display:grid;place-items:center;width:66px;height:66px;flex-shrink:0;border-radius:20px;background:#d2e8d8;color:#185b43}
+.training-hero-icon svg{width:38px;height:38px}
+.training-filters{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.training-filters select,.train-free{max-width:100%;border:1px solid #c8dcd1;color:#23483b;background:#fff;border-radius:10px;padding:10px;font:inherit;font-size:13px;min-height:44px}
+.train-free{cursor:pointer;font-weight:700}.train-free.active{background:#165940;color:#fff;border-color:#165940}
+.training-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.training-card{border:1px solid var(--border,#e1e8df);background:#fff;text-align:left;border-radius:16px;overflow:hidden;padding:0;cursor:pointer;min-width:0;font:inherit;color:inherit;box-shadow:0 2px 6px #123f3708}
+.training-card:focus-visible{outline:3px solid #13875c;outline-offset:3px}
+.training-cover{position:relative;height:118px;background:linear-gradient(135deg,#d9ebdd,#c0dfd4);display:grid;place-items:center;color:#1c6248}
+.training-cover>svg{width:52px;height:52px}.training-cover img{width:100%;height:100%;object-fit:cover}
+.training-cover-tag{position:absolute;bottom:10px;left:12px;font-size:12px;font-weight:700;background:white;border-radius:6px;padding:5px 8px;color:#23483b}
+.training-card-body{padding:14px}.training-date,.training-meta{display:flex;align-items:center;gap:6px;font-size:12px;color:#506658}
+.training-date svg,.training-meta svg,.training-card-bottom svg{width:15px;height:15px;flex-shrink:0}
+.training-card h2{font-size:17px;font-weight:750;margin:8px 0 5px;line-height:1.3;overflow-wrap:anywhere}
+.training-card p{font-size:13px;margin:0 0 9px;color:#617265;overflow-wrap:anywhere}
+.training-card-bottom{display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid #e8eee8;margin-top:12px;padding-top:12px}
+.training-card-bottom strong{color:#176044;font-size:16px}.training-card-bottom span{display:flex;align-items:center;gap:4px;font-size:12px;color:#176044}
+.training-detail-cover{display:grid;place-items:center;background:#e2f0e5;color:#176044;height:100px;border-radius:13px}.training-detail-cover svg{width:56px;height:56px}
+.training-detail>strong{display:block;color:#176044;font-size:25px;margin:16px 0 8px}
+.training-facts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+.training-facts span{display:flex;align-items:center;gap:6px;font-size:13px;color:#506658;overflow-wrap:anywhere}
+.training-facts svg{width:18px;height:18px;flex-shrink:0}
+.training-detail h3{margin:14px 0 8px}.training-detail>.btn.primary{display:flex;width:100%;justify-content:center;margin:14px 0}
+.training-enroll-summary{background:#edf5ee;border-radius:12px;padding:14px;display:grid;gap:6px;margin-bottom:12px;overflow-wrap:anywhere}
+.training-enroll-summary span{font-size:13px;color:#365b46}
+.training-account-head,.inline-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.training-account-head{margin-bottom:16px}
+.training-account-row,.enrollment-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;border-top:1px solid #e5ebe5;overflow-wrap:anywhere}
+.training-account-row>div:first-child,.enrollment-row>div:first-child{min-width:0}
+.training-account-row small,.enrollment-row small{display:block;font-size:12px;color:#52675a;margin:5px 0}
+.enrollment-row p{font-size:13px;white-space:pre-wrap;margin:8px 0 0}
+.enrollment-tag{display:inline-block;font-size:12px;font-weight:700;background:#edf2ed;color:#43554a;border-radius:6px;padding:4px 8px;margin:4px 0}
+.enrollment-tag.pending{background:#fff2d6;color:#81510e}.enrollment-tag.accepted{background:#ddf0e4;color:#185b37}.enrollment-tag.declined{background:#fce5e3;color:#973d37}
+.publish-choices{display:grid;gap:10px}.publish-choices .quick-tile{min-height:80px}
+@media(max-width:600px){.training-hero{padding:14px;border-radius:16px}.training-hero-icon{width:52px;height:52px}.training-hero-icon svg{width:31px;height:31px}.training-grid{grid-template-columns:1fr;gap:10px}.training-card{display:flex;align-items:stretch}.training-cover{width:105px;height:auto;min-height:144px;flex-shrink:0}.training-cover-tag{left:6px;bottom:7px;max-width:calc(100% - 12px);overflow-wrap:anywhere;font-size:10px}.training-card-body{min-width:0;flex:1;padding:12px}.training-card h2{font-size:16px}.training-card-bottom span{font-size:11px}.training-card-bottom{flex-wrap:wrap}.training-filters>*{flex:1 1 43%;min-width:0}.training-account-row,.enrollment-row{align-items:flex-start;flex-direction:column}.training-heading p{font-size:13px}.training-facts{grid-template-columns:1fr}}
+@media(max-width:360px){.training-cover{width:80px}.training-card-bottom span{display:none}}

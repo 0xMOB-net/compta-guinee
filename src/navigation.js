@@ -6,8 +6,8 @@ const PRIVATE_NAV = [
   ["cash", "Caisse", "wallet"], ["reports", "Bilans", "chart"],
   ["rentals", "Logements", "house"], ["settings", "Plus", "menu"]
 ];
-const isPublicPage = route => route === "market" || route === "marketAccount";
-nav.push(["market", "Madina Marché", "market"], ["rentals", "Logements", "house"], ["marketAccount", "Mon compte", "user"]);
+const isPublicPage = route => ["market","marketAccount","trainings","trainingAccount"].includes(route);
+nav.push(["market", "Madina Marché", "market"], ["rentals", "Logements", "house"], ["marketAccount", "Mon compte", "user"], ["trainings","Formations","graduate"], ["trainingAccount","Mes formations","graduate"]);
 
 function navButton({label, icon, route, act, active=false, featured=false}, mobile) {
   const attr = route ? 'data-nav="'+route+'"' : 'data-action="'+act+'"';
@@ -19,11 +19,12 @@ function navigationItems(route, tab, mobile) {
   if (isPublicPage(route)) {
     const inMarket = route === "market";
     return [
-      {label:"Marché", icon:"market", act:"browse:annonces", active:inMarket&&tab==="annonces"},
+      {label:"Marché", icon:"market", act:"browse:annonces", active:(inMarket&&tab==="annonces")||route==="trainings"},
       {label:"Boutiques", icon:"box", act:"browse:boutiques", active:inMarket&&tab==="boutiques"},
+      ...(!mobile?[{label:"Formations",icon:"graduate",act:"trainBrowse",active:route==="trainings"}]:[]),
       {label:"Publier", icon:"plus", act:"marketPublish", featured:true},
       {label:"Favoris", icon:"heart", act:"browse:favoris", active:inMarket&&tab==="favoris"},
-      {label:mobile?"Compte":"Mon compte", icon:"user", route:"marketAccount", active:route==="marketAccount"}
+      {label:mobile?"Compte":"Mon compte", icon:"user", route:"marketAccount", active:route==="marketAccount"||route==="trainingAccount"}
     ];
   }
   const slots = (mobile ? PRIVATE_NAV.filter(([id])=>["dashboard","products","sales","reports","settings"].includes(id)) : PRIVATE_NAV)
@@ -49,7 +50,7 @@ dashboard = function() {
 };
 const baseSettings = settingsPage;
 settingsPage = function() {
-  return baseSettings().replace(/Version pilote [\d.]+/,"Version pilote 5.1.0")+syncPanel()+(loginId()?'<section class="panel">'+setting("download","Copies de conflit","Conservez ou exportez les versions écartées.",btn("Voir les copies","syncArchives","small"))+'</section>':"")+
+  return baseSettings().replace(/Version pilote [\d.]+/,"Version pilote 6.0.0")+syncPanel()+(loginId()?'<section class="panel">'+setting("download","Copies de conflit","Conservez ou exportez les versions écartées.",btn("Voir les copies","syncArchives","small"))+'</section>':"")+
     '<section class="panel"><div class="panel-head"><h2>Espaces</h2></div>'+
     setting("market","Madina Marché","Recherchez des produits sur le marché public.",btn("Ouvrir","marketNav","small","market"))+
     setting("house","Mes logements","Loyers et gestion privée.",'<button class="btn small" data-nav="rentals">Ouvrir</button>')+
@@ -61,6 +62,8 @@ navTo = function(route) {
   baseNavTo(route);
   if(route==="market")loadMarket();
   if(route==="marketAccount")loadOwn();
+  if(route==="trainings")loadTrainings();
+  if(route==="trainingAccount")loadTrainingAccount();
 };
 function browseMarket(tab="annonces") {
   if(!["annonces","boutiques","favoris"].includes(tab))return;
@@ -95,7 +98,7 @@ render = function() {
   const sideLabel=$(".side-label");
   if(sideLabel)sideLabel.textContent=publicMode?"Marché public":"Ma boutique";
   const crumb=$(".crumb");
-  if(crumb&&publicMode)crumb.textContent=page==="market"?"Explorer le marché":"Mon compte";
+  if(crumb&&publicMode)crumb.textContent=page==="market"?"Explorer le marché":page==="trainings"?"Formations":page==="trainingAccount"?"Mes formations":"Mon compte";
   const avatar=$(".top-actions .avatar");
   if(avatar&&publicMode){avatar.hidden=true;}
   if(avatar&&!publicMode){avatar.dataset.nav="marketAccount";avatar.innerHTML=ic("user");avatar.title="Mon compte";avatar.setAttribute("aria-label","Mon compte")}
@@ -111,6 +114,8 @@ render = function() {
 const routeBaseAction = action;
 action = function(value) {
   const [name, tab, detail] = value.split(":");
+  if(typeof trainingAction==="function"&&trainingAction(value))return;
+  if(name==="marketPublish"&&!tab&&typeof trainingPublishChooser==="function"){trainingPublishChooser();return;}
   switch(name){
     case "syncNow":runSync({manual:true});return;
     case "syncConflict":syncConflictModal();return;
@@ -133,6 +138,8 @@ const deep = new URLSearchParams(location.search).get("annonce");
 render();
 loadMarket();
 if(loginId())loadOwn(false);
-if(deep&&UUID_RE.test(deep))listingDetail(deep);
+const trainingDeep=new URLSearchParams(location.search).get("formation");
+if(trainingDeep&&UUID_RE.test(trainingDeep)){navTo("trainings");trainingDetail(trainingDeep)}
+else if(deep&&UUID_RE.test(deep))listingDetail(deep);
 syncStart();
-window.addEventListener("online",()=>{if(page==="market")loadMarket();if(page==="marketAccount"&&loginId())loadOwn()});
+window.addEventListener("online",()=>{if(page==="market")loadMarket();if(page==="marketAccount"&&loginId())loadOwn();if(page==="trainings")loadTrainings();if(page==="trainingAccount"&&loginId())loadTrainingAccount()});

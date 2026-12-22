@@ -47,6 +47,7 @@ console.log("PASS: bilans, évolution du stock, conditionnements, dates historiq
 run(fs.readFileSync(src("config.js"),"utf8"));
 run(fs.readFileSync(src("market.js"),"utf8"));
 run(fs.readFileSync(src("rentals.js"),"utf8"));
+run(fs.readFileSync(src("trainings.js"),"utf8"));
 assert.equal(run('phoneNorm("620 00 00 00")'),"224620000000");
 assert.throws(()=>run('phoneNorm("123")'),/numéro guinéen/);
 assert.ok(run('marketBody()').includes("Achetez et vendez en Guinée"));
@@ -57,6 +58,16 @@ assert.equal(run('rentOwing({status:"occupied",start:"2025-01-01",rent:1000000,p
 assert.equal(run('rentDue({status:"free",rent:1000000,payments:[]},"2025-02")'),0);
 assert.equal(run('marketTitleFilter("riz_25")'),"ilike.%riz\\_25%");
 console.log("PASS : marché, affichage sécurisé, recherche littérale, contact guinéen, gestion des loyers.");
+
+// Training category: single search, safe rendering, intentional privacy boundary.
+assert.equal(run('trainingPage().match(/id="trainingSearch"/g).length'),1);
+assert.ok(run('marketBody().includes("trainBrowse")'));
+assert.equal(run('trainingPattern("riz")'), '(title.ilike."%riz%",description.ilike."%riz%",organizer.ilike."%riz%")');
+run('let testCourse={id:"11111111-1111-4111-8111-111111111111",title:"<img onerror=alert(1)>",domain:"Commerce",organizer:"<script>",description:"Test formation",city:"Conakry",format:"presentiel",starts_on:"2027-01-01",fee:0,capacity:10,status:"open"}');
+assert.ok(run('trainingTile(testCourse)').includes("&lt;img"));
+assert.ok(run('trainingTile(testCourse)').includes("&lt;script&gt;"));
+assert.ok(run('trainingAccountPage().includes("Connectez-vous")'));
+console.log("PASS : catalogue des formations, recherche unique, filtrage et échappement des données.");
 
 // Verify route separation and account data isolation in the actual script load order.
 ctx.location={search:""}; ctx.URLSearchParams=URLSearchParams;
@@ -111,10 +122,14 @@ console.log("PASS : chargement séquentiel des scripts, navigation publique/priv
 if(process.env.QA_HTML_DIR){
   const dir=process.env.QA_HTML_DIR;
   fs.mkdirSync(dir,{recursive:true});
-  for(const name of ["market","marketAccount","dashboard","products","sales","moves","cash","reports","rentals","settings"]){
+  for(const name of ["market","marketAccount","trainings","trainingAccount","dashboard","products","sales","moves","cash","reports","rentals","settings"]){
     run('page='+JSON.stringify(name)+';render()');
     fs.writeFileSync(require("node:path").join(dir,name+".html"),nodes["#app"].innerHTML);
   }
   run('cgSession={user:{id:"11111111-1111-4111-8111-111111111111",email:"tech@login.comptaguinee.invalid"}};page="marketAccount";render()');
   fs.writeFileSync(require("node:path").join(dir,"signed-account.html"),nodes["#app"].innerHTML);
+  run('trainingRows=[testCourse];page="trainings";render()');
+  fs.writeFileSync(require("node:path").join(dir,"training-catalog.html"),nodes["#app"].innerHTML);
+  run('trainAccountOwner=loginId();ownedTrainings=[testCourse];myEnrollments=[{id:testCourse.id,training_id:testCourse.id,course_title:"Atelier test",course_date:"2027-01-01",organizer:"Test",status:"accepted"}];page="trainingAccount";render()');
+  fs.writeFileSync(require("node:path").join(dir,"signed-training.html"),nodes["#app"].innerHTML);
 }

@@ -25,3 +25,27 @@ aside{overflow:auto}.nav{gap:3px}.nav button{padding:10px 12px}.side-label{margi
 @media(min-width:1000px){.public-mode .main{padding-top:23px}.public-mode .market-header{margin-bottom:20px}}
 @media(max-width:1050px){.market-listings{grid-template-columns:repeat(3,minmax(0,1fr))}.market-categories{display:flex;overflow-x:auto;scrollbar-width:none;gap:12px}.category-tile{flex:0 0 64px}}
 @media(max-width:640px){.market-header{margin:0 0 12px}.market-logo{width:42px;height:42px;border-radius:12px}.market-logo .icon{width:23px;height:23px}.market-brand{gap:8px}.market-brand h1{font-size:23px;letter-spacing:-.7px}.market-brand p{font-size:11px}.market-publish{font-size:12px;padding:9px 10px;min-height:39px}.market-hero{padding:19px 15px 15px;border-radius:17px}.market-hero h2{font-size:29px;letter-spacing:-1px;max-width:85%;margin:7px 0}.market-hero-label{font-size:9px;letter-spacing:.8px}.market-hero p{font-size:12px}.market-hero-icon{width:82px;height:82px;border-radius:20px;right:5%;top:12%}.market-hero-icon .icon{width:43px;height:43px}.market-hero-search{grid-template-columns:minmax(0,1fr) 116px;gap:6px;margin-top:15px}.market-hero-search .search,.market-hero-search select{height:43px;font-size:12px;padding:8px}.market-hero-search .search .icon{width:16px;height:16px}.market-hero-search .search input{font-size:12px;min-width:0}.market-categories{margin:12px -1px 9px;gap:6px}.category-tile{flex:0 0 59px;font-size:10px;gap:4px}.category-tile>span{width:44px;height:44px;border-radius:13px}.category-tile .icon{width:21px;height:21px}.market-filter{margin-bottom:12px;gap:3px}.market-tabs{gap:11px}.market-tabs button{font-size:12px;padding:9px 0}.market-tabs .icon{width:13px}.market-filter>select{font-size:11px;min-width:86px;max-width:100px;padding:7px}.market-listings{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.market-card{border-radius:12px}.market-card-info{padding:9px;gap:5px}.market-card-info b{font-size:12px}.market-card-info strong{font-size:16px}.market-card-info>small,.market-card-info span{font-size:10px}.listing-kind{top:7px;left:7px;font-size:10px;padding:4px 6px}.market-favorite{width:30px;height:30px;top:6px;right:6px}.market-favorite .icon{width:17px;height:17px}.market-empty{padding:24px 14px}.market-empty h2{font-size:18px}.market-empty p{font-size:13px}.shops-grid,.rentals-grid,.market-account-actions{grid-template-columns:minmax(0,1fr);gap:10px}.own-actions{flex-basis:100%}.own-listing{gap:8px}.rental-rate b{font-size:22px}.account-banner{padding:11px;gap:8px}.account-banner .btn{font-size:11px}.public-mode .main{padding-bottom:90px}}
+
+/* V4.1: personalized public storefronts and legible, touch-friendly mobile forms. */
+.shop-theme-forest{--shop-accent:#145b47;--shop-tint:#d4ec8d}
+.shop-theme-ocean{--shop-accent:#235b89;--shop-tint:#d3eafd}
+.shop-theme-terra{--shop-accent:#934e2c;--shop-tint:#fae0aa}
+.shop-theme-plum{--shop-accent:#784a85;--shop-tint:#efd7f3}
+.shop-tile .shop-avatar,.public-shop .shop-avatar{background:var(--shop-tint);color:var(--shop-accent)}
+.shop-tile{border-left:4px solid var(--shop-accent)}
+.public-shop{border-left:4px solid var(--shop-accent);padding:16px;border-radius:12px;background:var(--shop-tint)}
+.public-shop>div{min-width:0;overflow-wrap:anywhere}
+@media(max-width:760px){
+#modalForm input:not([type=checkbox]):not([type=radio]),#modalForm select,#modalForm textarea,.toolbar input,.toolbar select,.rental-filter input{font-size:16px}
+.market-hero-search .search input,.market-hero-search select{font-size:16px}
+.market-hero-search{grid-template-columns:minmax(0,1fr) minmax(115px,36%)}
+.market-hero-search input::placeholder{font-size:14px}
+.market-favorite{width:37px;height:37px}
+.market-filter>select{min-height:44px}
+.market-tabs button{min-height:44px}
+.market-card-info b,.own-listing b{overflow-wrap:anywhere}
+.market-header{gap:7px}.market-brand{min-width:0}.market-brand h1{overflow-wrap:anywhere}
+.own-actions .btn,.rental-card .inline-actions .btn{min-height:42px}
+.public-mode .main{padding-bottom:calc(90px + env(safe-area-inset-bottom))}
+}
+@media(max-width:360px){.market-brand h1{font-size:20px}.market-brand p{font-size:10px}.market-logo{width:36px;height:36px}.market-publish{padding:9px 7px}.market-hero h2{font-size:25px}.market-hero-icon{width:62px;height:62px}.market-hero-search{grid-template-columns:minmax(0,1fr) minmax(105px,37%)}.market-hero-search .search input{font-size:16px}.market-tabs{gap:7px}.market-tabs button{font-size:11px}}

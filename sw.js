@@ -1,5 +1,5 @@
-const CACHE='compta-guinee-v6-madina';
-const ASSETS=['./','./index.html','./style.css?v=4.0','./app.js?v=4.0','./pro.js?v=4.0','./wholesale.js?v=4.0','./config.js?v=4.0','./market.js?v=4.0','./rentals.js?v=4.0','./integration.js?v=4.0','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
+const CACHE='compta-guinee-v7-madina';
+const ASSETS=['./','./index.html','./style.css?v=4.1','./app.js?v=4.1','./pro.js?v=4.1','./wholesale.js?v=4.1','./config.js?v=4.1','./market.js?v=4.1','./rentals.js?v=4.1','./integration.js?v=4.1','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE&&k.startsWith('compta-guinee-')).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{

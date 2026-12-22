@@ -1,4 +1,4 @@
-# Compta Guinée + Madina Marché — pilote V4
+# Compta Guinée + Madina Marché — pilote V4.1
 
 Une PWA en français et francs guinéens avec deux espaces séparés :
 - **Madina Marché** : annonces de particuliers, articles de grossistes, boutiques publiques, biens à vendre ou louer et services. Filtres, favoris, photos compressées, WhatsApp, appel, partage URL, signalements.
@@ -15,6 +15,8 @@ La fonction de compte possède des quotas globaux et par identifiant/IP. Les lim
 RLS et droits explicites sur les tables, données secrètes CG credentials/limits accessibles uniquement au serveur ; pas de politique client par conception.
 
 ## Tests
+Migration complémentaire : hardening-v4.1.sql (droits d’écriture réservés aux comptes créés par cg-register).
+Le contrôle mobile utilise qa-mobile.py et GitHub Actions (appareil Android et iPhone simulés). Compte de test fictif, aucun vrai client, aucune transaction. Nettoyage du compte de test dans Supabase après l’exécution.
 `node check-model.cjs` (modèle V3 et V4).
 Sur téléphone, ouvrir le lien HTTPS puis Installer/Sur l'écran d'accueil. Une première connexion est nécessaire.
 Avant mise en production : tests d'installation Android/iOS, audit de sécurité externe, CAPTCHA/anti-abus avancé, système de modération, sauvegardes serveur, plan de révocation des sessions, vérification des contacts, conditions et politique de confidentialité, intégration paiement homologuée et webhooks vérifiés côté serveur.

@@ -93,3 +93,13 @@ aside{overflow:auto}.nav{gap:3px}.nav button{padding:10px 12px}.side-label{margi
 .sync-choice p{margin:7px 0;color:var(--muted)}.remember-device{margin:12px 0;font-size:13px;align-items:flex-start}
 @media(max-width:760px){.market-discovery{padding:16px;border-radius:15px}.market-discovery h1{font-size:24px;margin-bottom:12px}.market-search-field{min-height:49px;gap:9px;padding:0 10px}.market-search-field input{font-size:16px}.market-search-field>.icon{width:20px;height:20px}.market-refine{margin-top:9px;gap:7px;flex-wrap:wrap}.market-refine select{font-size:16px;min-height:40px;max-width:100%;padding:6px}.market-location{flex:1;min-width:150px}.market-location select{flex:1}.market-refine>select{flex:0 1 auto;max-width:48%}.market-results-head{margin:12px 0 9px}.market-results-head h2{font-size:18px}.market-categories{margin-top:14px}.public-mode .topbar .mobile-brand{font-size:18px}}
 @media(max-width:350px){.market-discovery{padding:12px}.market-discovery h1{font-size:21px}.market-refine select{font-size:14px}.market-refine>select{max-width:46%}.market-location{min-width:134px}.market-search-field input::placeholder{font-size:14px}}
+/* V5.1 — optional advanced discovery controls; primary search stays uncluttered. */
+.market-result-actions{display:flex;align-items:center;gap:6px;flex-shrink:0}
+.market-result-actions .btn{min-height:44px}
+.market-clear{width:44px;height:44px}
+.market-refine select{min-height:44px}
+.market-favorite{min-width:44px;min-height:44px}
+@media(max-width:760px){.market-results-head h2{font-size:16px;min-width:0;overflow-wrap:anywhere}.market-result-actions .btn{font-size:12px;padding:8px}.market-result-actions .market-reload{min-width:44px}.market-favorite{top:5px;right:5px}.market-refine select{min-height:44px}.category-tile{min-height:64px}.market-clear{width:40px;height:40px}}
+.market-applied{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 11px}
+.market-applied>span{padding:7px 9px;border-radius:20px;background:#e6eee7;border:1px solid #d6e0d7;color:var(--dark);font-size:12px;font-weight:600}
+.market-applied .btn{min-height:36px;font-size:12px}

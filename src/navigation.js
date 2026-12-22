@@ -1,0 +1,123 @@
+"use strict";
+// Two separate routes, one app shell. Public routes never embed the private ledger.
+const PRIVATE_NAV = [
+  ["dashboard", "Accueil", "home"], ["products", "Stock", "box"],
+  ["sales", "Ventes", "cart"], ["moves", "Mouvements", "swap"],
+  ["cash", "Caisse", "wallet"], ["reports", "Bilans", "chart"],
+  ["rentals", "Logements", "house"], ["settings", "Plus", "menu"]
+];
+const isPublicPage = route => route === "market" || route === "marketAccount";
+nav.push(["market", "Madina Marché", "market"], ["rentals", "Logements", "house"], ["marketAccount", "Mon compte", "user"]);
+
+function navButton({label, icon, route, act, active=false, featured=false}, mobile) {
+  const attr = route ? 'data-nav="'+route+'"' : 'data-action="'+act+'"';
+  const classes = [active ? "active" : "", featured && mobile ? "mobile-sale-nav" : ""].filter(Boolean).join(" ");
+  const glyph = mobile ? '<span class="'+(featured ? "sale-nav-icon" : "nav-icon")+'">'+ic(icon)+'</span>' : ic(icon);
+  return '<button type="button" class="'+classes+'" '+attr+(active?' aria-current="page"':'')+'>'+glyph+'<span>'+esc(label)+'</span></button>';
+}
+function navigationItems(route, tab, mobile) {
+  if (isPublicPage(route)) {
+    const inMarket = route === "market";
+    return [
+      {label:"Marché", icon:"market", act:"browse:annonces", active:inMarket&&tab==="annonces"},
+      {label:"Boutiques", icon:"box", act:"browse:boutiques", active:inMarket&&tab==="boutiques"},
+      {label:"Publier", icon:"plus", act:"marketPublish", featured:true},
+      {label:"Favoris", icon:"heart", act:"browse:favoris", active:inMarket&&tab==="favoris"},
+      {label:mobile?"Compte":"Mon compte", icon:"user", route:"marketAccount", active:route==="marketAccount"}
+    ];
+  }
+  const slots = (mobile ? PRIVATE_NAV.filter(([id])=>["dashboard","products","sales","reports","settings"].includes(id)) : PRIVATE_NAV)
+    .map(([id,label,icon])=> id==="sales"&&mobile
+      ? {label:"Vente",icon:"cart",act:"sale",featured:true,active:route==="sales"}
+      : {label,icon,route:id,active:route===id});
+  if (!mobile) slots.push({label:"Madina Marché",icon:"market",act:"marketNav"},{label:"Mon compte",icon:"user",route:"marketAccount"});
+  return slots;
+}
+navigation = function(mobile=false) {
+  return navigationItems(page, marketTab, mobile).map(item=>navButton(item,mobile)).join("");
+};
+
+const baseDashboard = dashboard;
+dashboard = function() {
+  return baseDashboard()+
+    '<section class="panel"><div class="panel-head"><h2>Mon activité</h2></div><div class="quick-grid">'+
+    quickTile("Mes logements","Gestion des loyers","house","rentalNav")+
+    quickTile("Caisse","Dépenses, encaissements et crédits","wallet","cashNav")+
+    quickTile("Paramètres","Personnaliser et sauvegarder","settings","settingsNav")+
+    '</div></section><button type="button" class="market-return-card" data-action="marketNav">'+
+    '<span class="market-return-icon">'+ic("market")+'</span><span><b>Madina Marché</b><small>Rechercher des produits et des fournisseurs</small></span>'+ic("search")+'</button>';
+};
+const baseSettings = settingsPage;
+settingsPage = function() {
+  return baseSettings().replace(/Version pilote [\d.]+/,"Version pilote 4.2")+
+    '<section class="panel"><div class="panel-head"><h2>Espaces</h2></div>'+
+    setting("market","Madina Marché","Recherchez des produits sur le marché public.",btn("Ouvrir","marketNav","small","market"))+
+    setting("house","Mes logements","Loyers et gestion privée.",'<button class="btn small" data-nav="rentals">Ouvrir</button>')+
+    setting("user","Mon compte","Vitrine, annonces et sauvegarde en ligne.",'<button class="btn small" data-nav="marketAccount">Ouvrir</button>')+'</section>';
+};
+const baseNavTo = navTo;
+navTo = function(route) {
+  if(closeModal()===false)return;
+  baseNavTo(route);
+  if(route==="market")loadMarket();
+  if(route==="marketAccount")loadOwn();
+};
+function browseMarket(tab="annonces") {
+  if(!["annonces","boutiques","favoris"].includes(tab))return;
+  if(closeModal()===false)return;
+  marketTab=tab;
+  marketSample=false;
+  marketCat=marketCity=marketKind=marketQ="";
+  navTo("market");
+}
+const routeBaseRender = render;
+render = function() {
+  routeBaseRender();
+  const publicMode=isPublicPage(page);
+  if(publicMode){
+    const t=THEMES.forest;
+    document.documentElement.style.setProperty("--green",t.accent);
+    document.documentElement.style.setProperty("--dark",t.dark);
+    document.documentElement.style.setProperty("--lime",t.lime);
+    document.querySelector('meta[name="theme-color"]').setAttribute("content",t.dark);
+  }
+  document.body.classList.toggle("public-mode",publicMode);
+  const title=$(".mobile-brand");
+  if(title)title.innerHTML='<div class="logomark">'+ic(publicMode?"market":"box")+'</div>'+(publicMode?"Madina Marché":"Ma boutique");
+  const sideBrand=$(".brand small");
+  if(sideBrand)sideBrand.textContent=publicMode?"Madina Marché":"Gestion privée";
+  const sideLabel=$(".side-label");
+  if(sideLabel)sideLabel.textContent=publicMode?"Marché public":"Ma boutique";
+  const crumb=$(".crumb");
+  if(crumb&&publicMode)crumb.textContent="Madina Marché / "+(page==="market"?"Explorer":"Mon compte");
+  const avatar=$(".top-actions .avatar");
+  if(avatar){avatar.dataset.nav="marketAccount";avatar.innerHTML=ic("user");avatar.title="Mon compte";avatar.setAttribute("aria-label","Mon compte")}
+  const install=$(".top-actions .install");
+  if(install&&!publicMode){
+    install.classList.add("top-market");
+    install.dataset.action="marketNav";
+    install.title="Retour à Madina Marché";
+    install.setAttribute("aria-label","Retour à Madina Marché");
+    install.innerHTML=ic("market")+'<span>Marché</span>';
+  }
+};
+const routeBaseAction = action;
+action = function(value) {
+  const [name, tab] = value.split(":");
+  switch(name){
+    case "browse":browseMarket(tab);return;
+    case "marketNav":browseMarket();return;
+    case "cashNav":navTo("cash");return;
+    case "settingsNav":navTo("settings");return;
+    case "importLegacy":importLegacy();return;
+    default:routeBaseAction(value);
+  }
+};
+// Every fresh launch opens the public marketplace, including installed PWA.
+switchWorkspace(loginId());
+page="market";
+const deep = new URLSearchParams(location.search).get("annonce");
+render();
+loadMarket();
+if(loginId())loadOwn(false);
+if(deep&&UUID_RE.test(deep))listingDetail(deep);

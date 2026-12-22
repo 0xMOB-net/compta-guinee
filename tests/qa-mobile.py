@@ -5,7 +5,7 @@ import os, re, secrets, time, urllib.request, urllib.parse, json
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 URL="https://0xmob-net.github.io/compta-guinee/"
-BUILD="4.2.2"
+BUILD="5.0.0"
 TEST="cgmobile_"+os.getenv("GITHUB_RUN_ID",secrets.token_hex(4))[-12:]
 PW="Qa!"+secrets.token_urlsafe(27)
 def log(s): print("PASS "+s,flush=True)
@@ -36,7 +36,9 @@ def enter_private(p):
     expect(p.locator("body")).not_to_have_class(re.compile("public-mode"))
 def assert_market(p):
     expect(p.locator("body")).to_have_class(re.compile("public-mode"))
-    expect(p.locator(".market-brand h1")).to_have_text("Madina Marché")
+    expect(p.locator(".mobile-brand")).to_contain_text("Madina Marché")
+    expect(p.locator("#marketSearch")).to_have_count(1)
+    expect(p.locator(".market-search-field > svg")).to_have_count(1)
     assert p.locator('.mobile-nav [data-nav="products"]').count()==0
 def ledger(p,description):
     assert_market(p)
@@ -45,7 +47,7 @@ def ledger(p,description):
     action(p,"marketNav")
     assert_market(p)
     action(p,"browse:boutiques")
-    expect(p.locator('.market-tabs [data-action="marketTab:boutiques"]')).to_have_class("active")
+    expect(p.locator('.mobile-nav [data-action="browse:boutiques"]')).to_have_class("active")
     action(p,"browse:annonces")
     enter_private(p)
     width(p,description+" dashboard")
@@ -186,8 +188,43 @@ def market(p,browser,pid):
     action(p,"marketRepublish:"+lid);expect(own).to_contain_text("Publiée",timeout=30000)
     action(p,"marketArchive:"+lid);expect(own).to_contain_text("Retirée",timeout=30000)
     action(p,"shopEdit");select(p,"visible","no");p.locator('[name=consent]').check();submit(p);done(p)
-    action(p,"cloudSave");expect(p.locator("#toast")).to_contain_text("Sauvegarde privée",timeout=30000)
-    action(p,"cloudRestore");expect(p.locator("#toast")).to_contain_text("restaurée",timeout=30000)
+    expect(p.locator("[data-sync-status]")).to_contain_text("Synchronisé",timeout=40000)
+    assert p.evaluate("syncMeta()?.version")>=1
+    # Second independent device: should hydrate private ledger on login, no manual restoration.
+    second=browser.new_context(viewport={"width":360,"height":740},is_mobile=True,has_touch=True)
+    q=launch_page(second)
+    nav(q,"marketAccount");action(q,"auth:login");field(q,"username",TEST);field(q,"password",PW);submit(q);done(q)
+    expect(q.locator(".account-banner")).to_be_visible(timeout=40000)
+    q.wait_for_function("db.products.length>0",timeout=40000)
+    assert get_product(q)==pid
+    # Offline edit on first phone, automatic upload upon reconnect, pull on second.
+    action(p,"privateNav");nav(p,"settings");p.context.set_offline(True)
+    action(p,"shop");field(p,"shop","QA synchronisation hors ligne");submit(p);done(p)
+    assert db(p)["shop"]=="QA synchronisation hors ligne"
+    expect(p.locator("[data-sync-status]").first).to_contain_text("Hors connexion")
+    p.context.set_offline(False)
+    expect(p.locator("[data-sync-status]").first).to_contain_text("Synchronisé",timeout=40000)
+    q.evaluate("window.dispatchEvent(new Event('focus'))")
+    q.wait_for_function("db.shop==='QA synchronisation hors ligne'",timeout=40000)
+    log("Synchronisation automatique entre deux appareils, reprise après coupure et restauration privée")
+    # Two offline edits based on the same revision must not silently overwrite.
+    action(q,"privateNav");nav(q,"settings");q.context.set_offline(True);p.context.set_offline(True)
+    action(p,"shop");field(p,"shop","QA version A");submit(p);done(p)
+    action(q,"shop");field(q,"shop","QA version B");submit(q);done(q)
+    p.context.set_offline(False)
+    expect(p.locator("[data-sync-status]").first).to_contain_text("Synchronisé",timeout=40000)
+    q.context.set_offline(False)
+    expect(q.locator("[data-sync-status]").first).to_contain_text("Deux versions",timeout=40000)
+    assert db(q)["shop"]=="QA version B"
+    action(q,"syncConflict")
+    expect(q.locator(".sync-choice").first).to_contain_text("QA version B")
+    expect(q.locator(".sync-choice").last).to_contain_text("QA version A")
+    action(q,"syncResolve:cloud");done(q)
+    q.wait_for_function("db.shop==='QA version A'",timeout=40000)
+    assert q.evaluate("Object.keys(localStorage).some(k=>k.startsWith(KEY+'.sync.archive.'))")
+    log("Conflit concurrent détecté, deux copies conservées, résolution explicite")
+    second.close()
+    nav(p,"marketAccount")
     action(p,"logout");assert_market(p);nav(p,"marketAccount");action(p,"auth:login")
     field(p,"username",TEST);field(p,"password",PW);submit(p);done(p);expect(p.locator(".account-banner")).to_be_visible(timeout=30000)
     assert get_product(p)==pid
@@ -228,7 +265,7 @@ def wait_for_deploy():
                 if 'name="application-version" content="'+BUILD+'"' in r.read().decode():return
         except Exception: pass
         time.sleep(8)
-    raise RuntimeError("Déploiement 4.2.2 non disponible")
+    raise RuntimeError("Déploiement 5.0.0 non disponible")
 if __name__=="__main__":
     print("Compte technique :",TEST,flush=True)
     wait_for_deploy()

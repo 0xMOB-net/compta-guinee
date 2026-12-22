@@ -1,0 +1,98 @@
+const assert=require("node:assert/strict"), fs=require("node:fs"), vm=require("node:vm");
+const eventTarget=()=>({innerHTML:"",addEventListener(){},setAttribute(){},style:{},classList:{add(){}}});
+const nodes={"#app":eventTarget(),"#modal":eventTarget(),"#importFile":eventTarget(),"meta[name=\"theme-color\"]":eventTarget()};
+const storage=new Map(), ctx=vm.createContext({console,Intl,Date,Math,crypto:require("node:crypto").webcrypto,setTimeout:()=>0,clearTimeout(){},confirm:()=>true,localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},document:{querySelector:s=>nodes[s]||null,querySelectorAll:()=>[],addEventListener(){},documentElement:{style:{setProperty(){}}},body:{style:{}}},navigator:{onLine:true},window:{addEventListener(){},scrollTo(){}}});
+const run=s=>vm.runInContext(s,ctx);
+const src=name=>require("node:path").join(__dirname,"../src",name);
+run(fs.readFileSync(src("app.js"),"utf8"));
+run(fs.readFileSync(src("pro.js"),"utf8"));
+run(fs.readFileSync(src("wholesale.js"),"utf8"));
+run('page="dashboard";render()');
+assert.ok(nodes["#app"].innerHTML.includes("Vente express"));
+run(`db=blank();db.shop="Boutique test";db.products=[{id:"stock001",name:"Riz",unit:"sac",kind:"stock",price:60000,cost:40000,min:3,category:"Alimentation"},{id:"service1",name:"Livraison",unit:"prestation",kind:"service",price:10000,cost:2000,min:0,category:"Service"}];addRecord("opening",{lines:[{pid:"stock001",qty:10,cost:40000}],total:400000,paid:0});addRecord("entry",{lines:[{pid:"stock001",qty:10,cost:60000}],total:600000,paid:600000});`);
+assert.equal(run('qty("stock001")'),20);
+assert.equal(run('cost("stock001")'),50000);
+run(`addRecord("sale",{lines:[{pid:"stock001",qty:2,cost:50000,price:60000},{pid:"service1",qty:1,cost:2000,price:10000}],total:130000,paid:100000,method:"credit",customer:"Client"});addRecord("distribution",{lines:[{pid:"stock001",qty:3,cost:50000}],total:150000,paid:0,customer:"Revendeur"});`);
+assert.equal(run('qty("stock001")'),15);
+assert.equal(run('qty("service1")'),0);
+assert.equal(run('stats().revenue'),130000);
+assert.equal(run('stats().margin'),28000);
+assert.equal(run('debt()'),30000);
+assert.equal(run('stats().cash'),-500000);
+assert.equal(run('stats().low.length'),0);
+run(`addRecord("payment",{ref:saleRecords()[0].id,total:30000,customer:"Client",method:"mobile"});`);
+assert.equal(run('debt()'),0);
+assert.equal(run('stats().cash'),-470000);
+assert.equal(run('validateImport(JSON.parse(JSON.stringify(db))).products.length'),2);
+run(`db.prefs={...PREF_DEFAULT,theme:"ocean",business:"Grossiste / distribution",setup:true};posCart=[{pid:"stock001",qty:2,price:60000},{pid:"service1",qty:1,price:10000}];`);
+assert.equal(run('posTotal()'),130000);
+assert.ok(run('productsPage()').includes("Livraison"));
+assert.ok(run('salesPage()').includes("Ventes par article"));
+assert.ok(run('dashboard()').includes("Grossiste / distribution"));
+assert.ok(run('settingsPage()').includes("Version pilote"));
+assert.ok(run('canSell(product("service1"))'));
+assert.ok(run('!stats().low.some(p=>p.id==="service1")'));
+assert.throws(()=>run('let invalid=JSON.parse(JSON.stringify(db));invalid.records.push({id:"invalid1",type:"sale",date:today(),lines:[{pid:"stock001",qty:999,price:1,cost:1}],total:999,paid:999});validateImport(invalid)'),/Stock négatif/);
+console.log("PASS: chargement, stock et coût moyen, prestation, crédit et règlement, distribution, marge, caisse, catalogue, export/import, préférences et rendu des vues.");
+
+assert.equal(run('reportRows(today(),today()).find(e=>e.p.id==="stock001").closing'),15);
+assert.equal(run('reportRows(today(),today()).find(e=>e.p.id==="stock001").sold'),2);
+assert.equal(run('stockHistory("stock001",today(),today()).at(-1).stock'),15);
+assert.throws(()=>run('checkStockDate("stock001","2000-01-01",-1)'),/Stock insuffisant/);
+assert.ok(run('reportsPage()').includes("Situation par article"));
+run('product("stock001").packSize=12;product("stock001").packLabel="carton"');
+assert.equal(run('packFactor(product("stock001"))'),12);
+console.log("PASS: bilans, évolution du stock, conditionnements, dates historiques.");
+
+run(fs.readFileSync(src("config.js"),"utf8"));
+run(fs.readFileSync(src("market.js"),"utf8"));
+run(fs.readFileSync(src("rentals.js"),"utf8"));
+assert.equal(run('phoneNorm("620 00 00 00")'),"224620000000");
+assert.throws(()=>run('phoneNorm("123")'),/numéro guinéen/);
+assert.ok(run('marketBody()').includes("Madina Marché"));
+assert.ok(run('listingTile(SAMPLE[0])').includes("190"));
+assert.ok(run('listingTile({...SAMPLE[0],title:"<img onerror=alert(1)>"})').includes("&lt;img"));
+assert.ok(run('rentalsPage()').includes("Mes logements"));
+assert.equal(run('rentOwing({status:"occupied",start:"2025-01-01",rent:1000000,payments:[{month:"2025-02",amount:600000}]},"2025-02")'),400000);
+assert.equal(run('rentDue({status:"free",rent:1000000,payments:[]},"2025-02")'),0);
+console.log("PASS : marché, affichage sécurisé, contact guinéen, gestion des loyers.");
+
+// Verify route separation and account data isolation in the actual script load order.
+ctx.location={search:""}; ctx.URLSearchParams=URLSearchParams;
+ctx.document.body.classList={toggle(){}};
+ctx.navigator.onLine=false;
+nodes["#toast"]=eventTarget();
+run(fs.readFileSync(src("navigation.js"),"utf8"));
+assert.equal(run("page"),"market");
+assert.ok(nodes["#app"].innerHTML.includes("Madina Marché"));
+assert.ok(!run('navigation(true)').includes('data-nav="products"'));
+assert.ok(!run('navigation(false)').includes('data-nav="dashboard"'));
+assert.ok(run('navigation(true)').includes('browse:boutiques'));
+run('page="marketAccount";render()');
+assert.ok(nodes["#app"].innerHTML.includes("Ma boutique"));
+assert.ok(nodes["#app"].innerHTML.includes('data-action="privateNav"'));
+run('page="dashboard";render()');
+assert.ok(run('navigation(true)').includes('data-nav="products"'));
+assert.ok(!run('navigation(true)').includes('browse:boutiques'));
+assert.ok(nodes["#app"].innerHTML.includes('data-action="marketNav"'));
+const guest=run('JSON.stringify(db)');
+run('save();switchWorkspace("11111111-1111-4111-8111-111111111111")');
+assert.equal(run('db.products.length'),0);
+assert.equal(run('legacyAvailable()'),true);
+run('db.shop="Compte A";save();switchWorkspace("22222222-2222-4222-8222-222222222222")');
+assert.equal(run('db.shop'),"Mon commerce");
+run('db.shop="Compte B";save();switchWorkspace("11111111-1111-4111-8111-111111111111")');
+assert.equal(run('db.shop'),"Compte A");
+run('switchWorkspace(null)');
+assert.equal(run('JSON.stringify(db)'),guest);
+console.log("PASS : chargement séquentiel des scripts, navigation publique/privée, isolation des comptes locaux, conservation des données invité.");
+if(process.env.QA_HTML_DIR){
+  const dir=process.env.QA_HTML_DIR;
+  fs.mkdirSync(dir,{recursive:true});
+  for(const name of ["market","marketAccount","dashboard","products","sales","moves","cash","reports","rentals","settings"]){
+    run('page='+JSON.stringify(name)+';render()');
+    fs.writeFileSync(require("node:path").join(dir,name+".html"),nodes["#app"].innerHTML);
+  }
+  run('cgSession={user:{id:"11111111-1111-4111-8111-111111111111",email:"tech@login.comptaguinee.invalid"}};page="marketAccount";render()');
+  fs.writeFileSync(require("node:path").join(dir,"signed-account.html"),nodes["#app"].innerHTML);
+}

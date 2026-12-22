@@ -20,3 +20,12 @@ Tester avec au moins 10 personnes : grossistes (cartons/pièces), vendeurs de fr
 
 ## Suite
 Avant paiements et abonnements publics : modération opérationnelle, vérification facultative puis obligatoire selon risques, conditions de publication et confidentialité, sécurité indépendante, journal comptable serveur transactionnel, sauvegardes testées, notifications avec consentement. Paiement mobile uniquement via prestataire agréé et contrôle serveur/webhooks. Ne pas multiplier les fonctionnalités avant validation terrain.
+
+## V6 — différence utile plutôt que multiplication des menus
+[Fifoow](https://www.fifoow.com/) est une référence guinéenne : annonces, boutiques, gestion commerciale (stock, clients, facturation selon la fiche publique). Ne pas présenter ces fonctions comme une exclusivité de Madina Marché. La documentation publique consultée ne permet pas de confirmer un parcours de formation avec traitement d'inscriptions et capacité ; ce n'est pas une preuve d'absence.
+
+Madina Marché met les formations à côté des catégories du marché : session datée, programme, frais FG, nombre de places, inscription, statut et confirmation par l'organisateur. Aucune inscription anonyme ni paiement en ligne. Les données privées restent distinctes du catalogue. Voir TRAINING.md.
+
+Différenciation à valider avec les usagers : marché de gros (cartons et pièces, devis B2B, seuils et commandes groupées pour Nimba Distribution) ; parcours immobilier relié à la gestion des loyers ; formations commerciales et professionnelles ; achat/revente et activité quotidienne avec stock hors ligne. À l'avenir : profils vérifiés, signalements traités et paiement mobile via partenaire conforme. Ne pas annoncer une fonctionnalité future comme disponible.
+
+Pilote formation : recruter 3 formateurs à Conakry/Dubréka et 15 apprenants, demander aux formateurs de publier une vraie session en autonomie, mesurer le taux demande → confirmation → présence, le temps de traitement et les abandons. Pas de garantie de succès commercial.

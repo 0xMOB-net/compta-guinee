@@ -1,8 +1,10 @@
-# Madina Marché — V5.0.1 (pilote)
+# Madina Marché — V5.1 (pilote)
 [Ouvrir l'application](https://0xmob-net.github.io/compta-guinee/)
 
 PWA en français et francs guinéens (FG), installable depuis le navigateur Android/iOS.
 Madina Marché est l'écran d'accueil public. Mon compte → Ma boutique ouvre la gestion privée. Le bouton Marché ramène au canal public.
+
+La V5.1 introduit les filtres par prix/état, le tri, la recherche titre + description et une compression photo plus légère. Voir [choix produit et protocole terrain](docs/PRODUCT.md).
 
 ## Organisation
     index.html               Point d'entrée et politique de sécurité

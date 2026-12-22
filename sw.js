@@ -1,5 +1,5 @@
-const CACHE='compta-guinee-v12-offline-shell';
-const ASSETS=['./','./index.html','./src/style.css?v=5.0.1','./src/app.js?v=5.0.1','./src/pro.js?v=5.0.1','./src/wholesale.js?v=5.0.1','./src/config.js?v=5.0.1','./src/market.js?v=5.0.1','./src/rentals.js?v=5.0.1','./src/sync.js?v=5.0.1','./src/navigation.js?v=5.0.1','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
+const CACHE='compta-guinee-v13-offline-shell';
+const ASSETS=['./','./index.html','./src/style.css?v=5.1.0','./src/app.js?v=5.1.0','./src/pro.js?v=5.1.0','./src/wholesale.js?v=5.1.0','./src/config.js?v=5.1.0','./src/market.js?v=5.1.0','./src/rentals.js?v=5.1.0','./src/sync.js?v=5.1.0','./src/navigation.js?v=5.1.0','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS.map(path=>new Request(path,{cache:"reload"})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE&&k.startsWith('compta-guinee-')).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{

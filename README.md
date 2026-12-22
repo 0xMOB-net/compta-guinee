@@ -1,29 +1,20 @@
-# Compta Guinée — pilote 3.0
-Application PWA en français et en francs guinéens (FG), conçue pour les commerçants, grossistes et prestataires.
- 
-- Catalogue d'articles, services, catégories, favoris, prix et seuils d'alerte.
-- Vente express multi-articles, espèces, Mobile Money, virement et crédits.
-- Conditionnement de gros : exemple 12 pots par carton, ventes et entrées par carton ou pot, avec conversion automatique du stock.
-- Entrées, distributions sans chiffre d'affaires, pertes/ajustements.
-- Bilans journaliers, sur 7 jours, mensuels ou dates personnalisées, par article : stock initial, entrées, ventes, distributions, pertes et stock final. Courbe de stock par article et CSV.
-- Caisse, dépenses, règlements, reçus, sauvegarde JSON/restauration et export CSV.
-- Profil commercial et couleurs personnalisables.
-- PWA locale, installable et utilisable hors connexion après le premier chargement et mise en cache.
+# Compta Guinée + Madina Marché — pilote V4
 
-## Installation
-GitHub Pages : branche `main`, dossier racine. Aucune compilation nécessaire. Sur Android (Chrome), menu → Installer l'application ou Ajouter à l'écran d'accueil. Sur iPhone (Safari), Partager → Sur l'écran d'accueil.
+Une PWA en français et francs guinéens avec deux espaces séparés :
+- **Madina Marché** : annonces de particuliers, articles de grossistes, boutiques publiques, biens à vendre ou louer et services. Filtres, favoris, photos compressées, WhatsApp, appel, partage URL, signalements.
+- **Gestion privée** : catalogue, stock, cartons, ventes, crédits, caisse, bilan, locations et loyers. Les données V3 sont conservées sur l'appareil (même clé de stockage). Publication manuelle : seules les informations explicitement confirmées deviennent publiques.
+- Connexion par identifiant choisi et mot de passe (12 caractères minimum), code de récupération unique, sans SMS payant. Le numéro affiché est déclaré par le vendeur et n'est pas vérifié. Conservez le code. L'application n'envoie pas de SMS ni d'email.
+- Comptabilité et loyers hors ligne, marché en ligne. Sauvegarde JSON et copie en ligne manuelle et isolée par compte. Pas de synchronisation automatique ou de multi-utilisateurs. Les données locales restent sur l'appareil, même après déconnexion du marché.
+- Pour toute transaction, contacter le vendeur et vérifier le bien ; aucun paiement en ligne, livraison ou séquestre n'est implémenté.
+- Les annonces et leurs photos sont publiques ; ne publiez ni pièces d'identité ni données privées. Les signalements sont enregistrés pour modération dans Supabase (pas de tableau de modération utilisateur pour le pilote).
 
-## Données & limites
-Les données résident dans le navigateur/appareil (localStorage). Aucun compte ni synchronisation, sauvegarde distante ou abonnement actuellement. Exporter une sauvegarde JSON régulièrement ; à tout changement d'appareil ou domaine, la restaurer. Le pilote ne constitue pas un système de comptabilité certifié. La marge brute est estimée à partir des coûts enregistrés lors des ventes.
-
-GitHub Pages est utilisé pour le test gratuit de ce prototype, pas l'exploitation d'un SaaS commercial. Pour le lancement commercial et les abonnements, choisir un hébergement adapté et ajouter une authentification, un espace isolé par entreprise, une base de données, des sauvegardes et une gestion des droits côté serveur. Aucun domaine personnalisé n'a été acquis.
+## Hébergement
+Branche main, racine GitHub Pages pour le prototype de test gratuit. Pour exploitation commerciale/abonnements, utiliser un hébergement adapté.
+Supabase dédié : schéma dans schema.sql ; fonction de création/récupération du compte register.ts (déployée comme cg-register). config.js contient uniquement l'URL et la clé publishable. Ne jamais placer de clé secrète ou service_role dans le frontend.
+La fonction de compte possède des quotas globaux et par identifiant/IP. Les limites gratuites, stockage et abus doivent être surveillés avant une ouverture à grande échelle. Les photos publiques peuvent rester accessibles via leur URL tant qu'elles sont stockées.
+RLS et droits explicites sur les tables, données secrètes CG credentials/limits accessibles uniquement au serveur ; pas de politique client par conception.
 
 ## Tests
-```sh
-node --check app.js
-node --check pro.js
-node --check wholesale.js
-node check-model.cjs
-python3 -m http.server 8000
-```
-Ouvrir http://localhost:8000. Pour l'installation PWA réelle, utiliser HTTPS.
+`node check-model.cjs` (modèle V3 et V4).
+Sur téléphone, ouvrir le lien HTTPS puis Installer/Sur l'écran d'accueil. Une première connexion est nécessaire.
+Avant mise en production : tests d'installation Android/iOS, audit de sécurité externe, CAPTCHA/anti-abus avancé, système de modération, sauvegardes serveur, plan de révocation des sessions, vérification des contacts, conditions et politique de confidentialité, intégration paiement homologuée et webhooks vérifiés côté serveur.

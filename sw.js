@@ -1,9 +1,14 @@
-const CACHE='compta-guinee-v9-navigation';
-const ASSETS=['./','./index.html','./src/style.css?v=4.2.1','./src/app.js?v=4.2.1','./src/pro.js?v=4.2.1','./src/wholesale.js?v=4.2.1','./src/config.js?v=4.2.1','./src/market.js?v=4.2.1','./src/rentals.js?v=4.2.1','./src/navigation.js?v=4.2.1','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
-self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting())));
+const CACHE='compta-guinee-v10-offline-shell';
+const ASSETS=['./','./index.html','./src/style.css?v=4.2.2','./src/app.js?v=4.2.2','./src/pro.js?v=4.2.2','./src/wholesale.js?v=4.2.2','./src/config.js?v=4.2.2','./src/market.js?v=4.2.2','./src/rentals.js?v=4.2.2','./src/navigation.js?v=4.2.2','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
+self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS.map(path=>new Request(path,{cache:"reload"})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE&&k.startsWith('compta-guinee-')).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{
  if(e.request.method!=='GET'||new URL(e.request.url).origin!==self.location.origin)return;
- if(e.request.mode==='navigate'){e.respondWith(fetch(e.request).catch(()=>caches.match('./index.html')));return}
+ // The app shell is precached; do not make a navigation depend on the
+ // network in low-connectivity environments. Updates install a new cache.
+ if(e.request.mode==='navigate'){
+   e.respondWith(caches.open(CACHE).then(async cache=>(await cache.match('./index.html'))||fetch(e.request)));
+   return;
+ }
  e.respondWith(caches.match(e.request).then(c=>c||fetch(e.request)));
 });

@@ -1,10 +1,10 @@
-# Madina Marché — V6.0 (pilote)
+# Madina Marché — V7.0 (pilote)
 [Ouvrir l'application](https://0xmob-net.github.io/compta-guinee/)
 
 PWA en français et francs guinéens (FG), installable depuis le navigateur Android/iOS.
 Madina Marché est l'écran d'accueil public. Mon compte → Ma boutique ouvre la gestion privée. Le bouton Marché ramène au canal public.
 
-La V6 ajoute un espace Formations avec publication et inscriptions, en plus de la recherche optimisée de V5.1. Voir [architecture des formations](docs/TRAINING.md). Voir [choix produit et protocole terrain](docs/PRODUCT.md).
+La V7 ajoute les conversations privées entre acheteurs et vendeurs, les liens WhatsApp contextualisés et les reçus PDF hors connexion. Voir [MESSAGING.md](docs/MESSAGING.md). La V6 ajoute un espace Formations avec publication et inscriptions, en plus de la recherche optimisée de V5.1. Voir [architecture des formations](docs/TRAINING.md). Voir [choix produit et protocole terrain](docs/PRODUCT.md).
 
 ## Organisation
     index.html               Point d'entrée et politique de sécurité
@@ -16,6 +16,8 @@ La V6 ajoute un espace Formations avec publication et inscriptions, en plus de l
       wholesale.js           Conditionnements et distribution
       config.js              URL et clé publique Supabase uniquement
       market.js              Annonces, recherche, vitrine et compte
+      chat.js                Messagerie privée, historique, blocage
+      receipts.js            Reçus PDF locaux et partage
       trainings.js           Sessions publiques, inscriptions, gestion des places
       rentals.js             Biens et loyers
       sync.js                Synchronisation privée, révisions et conflits

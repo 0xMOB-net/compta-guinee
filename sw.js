@@ -1,5 +1,5 @@
-const CACHE='compta-guinee-v14-offline-shell';
-const ASSETS=['./','./index.html','./src/style.css?v=6.0.0','./src/app.js?v=6.0.0','./src/pro.js?v=6.0.0','./src/wholesale.js?v=6.0.0','./src/config.js?v=6.0.0','./src/market.js?v=6.0.0','./src/rentals.js?v=6.0.0','./src/trainings.js?v=6.0.0','./src/sync.js?v=6.0.0','./src/navigation.js?v=6.0.0','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
+const CACHE='compta-guinee-v15-offline-shell';
+const ASSETS=['./','./index.html','./src/style.css?v=7.0.0','./src/app.js?v=7.0.0','./src/pro.js?v=7.0.0','./src/wholesale.js?v=7.0.0','./src/config.js?v=7.0.0','./src/market.js?v=7.0.0','./src/rentals.js?v=7.0.0','./src/trainings.js?v=7.0.0','./src/chat.js?v=7.0.0','./src/receipts.js?v=7.0.0','./src/sync.js?v=7.0.0','./src/navigation.js?v=7.0.0','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS.map(path=>new Request(path,{cache:"reload"})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE&&k.startsWith('compta-guinee-')).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{

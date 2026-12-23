@@ -1,5 +1,5 @@
-const CACHE='compta-guinee-v17-madina-v9';
-const ASSETS=['./','./index.html','./src/style.css?v=9.0.0','./src/madina.css?v=9.0.0','./madina-logo.svg','./madina-market.webp','./src/app.js?v=9.0.0','./src/pro.js?v=9.0.0','./src/wholesale.js?v=9.0.0','./src/config.js?v=9.0.0','./src/market.js?v=9.0.0','./src/rentals.js?v=9.0.0','./src/trainings.js?v=9.0.0','./src/chat.js?v=9.0.0','./src/receipts.js?v=9.0.0','./src/sync.js?v=9.0.0','./src/marketplus.js?v=9.0.0','./src/navigation.js?v=9.0.0','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
+const CACHE='compta-guinee-v18-madina-v9-1';
+const ASSETS=['./','./index.html','./src/style.css?v=9.1.0','./src/madina.css?v=9.1.0','./madina-logo.svg','./madina-market.webp','./src/app.js?v=9.1.0','./src/pro.js?v=9.1.0','./src/wholesale.js?v=9.1.0','./src/config.js?v=9.1.0','./src/market.js?v=9.1.0','./src/rentals.js?v=9.1.0','./src/trainings.js?v=9.1.0','./src/chat.js?v=9.1.0','./src/receipts.js?v=9.1.0','./src/sync.js?v=9.1.0','./src/marketplus.js?v=9.1.0','./src/navigation.js?v=9.1.0','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS.map(path=>new Request(path,{cache:"reload"})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE&&k.startsWith('compta-guinee-')).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 const PHOTOS='madina-public-photos-v1';

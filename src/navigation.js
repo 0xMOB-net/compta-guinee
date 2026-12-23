@@ -50,7 +50,7 @@ dashboard = function() {
 };
 const baseSettings = settingsPage;
 settingsPage = function() {
-  return baseSettings().replace(/Version pilote [\d.]+/,"Version pilote 7.0.0")+syncPanel()+(loginId()?'<section class="panel">'+setting("download","Copies de conflit","Conservez ou exportez les versions écartées.",btn("Voir les copies","syncArchives","small"))+'</section>':"")+
+  return baseSettings().replace(/Version pilote [\d.]+/,"Version 8.0.0")+syncPanel()+(loginId()?'<section class="panel">'+setting("download","Copies de conflit","Conservez ou exportez les versions écartées.",btn("Voir les copies","syncArchives","small"))+'</section>':"")+
     '<section class="panel"><div class="panel-head"><h2>Espaces</h2></div>'+
     setting("market","Madina Marché","Recherchez des produits sur le marché public.",btn("Ouvrir","marketNav","small","market"))+
     setting("house","Mes logements","Loyers et gestion privée.",'<button class="btn small" data-nav="rentals">Ouvrir</button>')+
@@ -86,14 +86,22 @@ render = function() {
     document.querySelector('meta[name="theme-color"]').setAttribute("content",t.dark);
   }
   document.body.classList.toggle("public-mode",publicMode);
+  if(publicMode){
+    const header=$(".topbar");
+    if(header){
+      header.innerHTML='<div class="madina-top-inner"><button type="button" class="madina-brand" data-action="browse:annonces" aria-label="Madina Marché, accueil"><img src="./madina-logo.svg" alt=""><span>Madina<strong>Marché</strong></span></button><nav class="madina-desktop-nav" aria-label="Navigation principale">'+navigationItems(page,marketTab,false).filter(i=>i.act!=="marketPublish").map(i=>navButton(i,false)).join("")+'</nav><div class="madina-header-actions"><button type="button" class="madina-install" data-action="install" aria-label="Installer Madina Marché" title="Installer l’application">'+ic("download")+'</button><button type="button" class="madina-header-sell" data-action="marketPublish">'+ic("plus")+'<span>Publier</span></button></div></div>';
+    }
+    const mobileNav=$(".mobile-nav");
+    if(mobileNav)mobileNav.setAttribute("aria-label","Navigation principale");
+  }
   const title=$(".mobile-brand");
-  if(title)title.innerHTML='<div class="logomark">'+ic(publicMode?"market":"box")+'</div>'+(publicMode?"Madina Marché":"Ma boutique");
+  if(title)title.innerHTML='<img class="madina-private-logo" src="./madina-logo.svg" alt="">Ma boutique';
   const sideBrand=$(".brand small");
   if(sideBrand)sideBrand.textContent=publicMode?"Acheter et vendre":"Compta Guinée";
   const brandName=$(".brand b");
   if(brandName)brandName.textContent=publicMode?"Madina Marché":"Ma boutique";
   const brandMark=$(".brand .logomark");
-  if(brandMark)brandMark.innerHTML=ic(publicMode?"market":"box");
+  if(brandMark)brandMark.innerHTML='<img src="./madina-logo.svg" alt="">';
   const main=$(".main");
   if(main&&!publicMode&&loginId())main.insertAdjacentHTML("afterbegin",'<div class="private-sync">'+syncStatusMarkup()+'<button class="btn small" data-sync-conflict '+(syncState.kind==="conflict"?"":"hidden")+' data-action="syncConflict">Examiner</button></div>');
   const sideLabel=$(".side-label");

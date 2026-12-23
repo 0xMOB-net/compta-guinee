@@ -1,0 +1,175 @@
+/* V8.0 — Madina Marché identity. Existing ledger and market functionality unchanged. */
+:root{--madina:#104c3c;--madina-deep:#0c382c;--madina-gold:#e9bc6c;--madina-surface:#f8f8f4;--madina-ink:#172a23;--madina-muted:#68756f;--madina-line:#e4e9e3}
+body{background:var(--madina-surface)}
+button,input,select,textarea{-webkit-tap-highlight-color:transparent}
+body.public-mode{--bg:var(--madina-surface);--ink:var(--madina-ink);--muted:var(--madina-muted);--line:var(--madina-line);--shadow:0 6px 24px #172a2308;background:var(--madina-surface)}
+body.public-mode .shell{display:block;min-height:100dvh}
+body.public-mode .shell>aside{display:none}
+body.public-mode .workspace{min-width:0}
+body.public-mode .topbar{height:auto;min-height:78px;background:#fff;padding:0 28px;border-bottom:1px solid var(--madina-line);position:sticky;top:0;z-index:15;box-shadow:none}
+.madina-top-inner{display:flex;align-items:center;justify-content:space-between;gap:26px;width:100%;max-width:1370px;margin:auto;min-height:78px}
+.madina-brand{display:flex;align-items:center;gap:10px;flex-shrink:0;padding:0;background:transparent;color:var(--madina);text-align:left}
+.madina-brand img{width:46px;height:46px;border-radius:12px;display:block}
+.madina-brand>span{font-size:22px;font-weight:650;line-height:1;letter-spacing:-.9px;white-space:nowrap}
+.madina-brand strong{font-weight:850;margin-left:4px}
+.madina-desktop-nav{display:flex;align-items:center;gap:4px}
+.madina-desktop-nav button{padding:10px 12px;display:flex;align-items:center;gap:7px;min-height:44px;background:transparent;border-radius:10px;color:#66746d;font-weight:650;font-size:13px;white-space:nowrap}
+.madina-desktop-nav button.active{background:#e8f1ea;color:var(--madina)}
+.madina-desktop-nav button:hover{background:#f1f5f0;color:var(--madina)}
+.madina-desktop-nav .icon{width:18px;height:18px}
+.madina-header-actions{display:flex;gap:9px;align-items:center;flex-shrink:0}
+.madina-header-sell,.madina-install{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 17px;border-radius:11px;font-size:14px;font-weight:750;background:var(--madina);color:white;white-space:nowrap}
+.madina-install{width:46px;padding:0;color:var(--madina);background:#f4f7f3;border:1px solid #e3e9e2}
+.madina-header-sell:hover{background:var(--madina-deep)}
+body.public-mode .main{width:100%;max-width:1426px;margin:0 auto;padding:24px 28px 60px}
+body.public-mode .market-discovery{padding:0;background:none;color:var(--ink);border-radius:0;margin:0 0 18px}
+body.public-mode .market-discovery h1{font-size:clamp(23px,3.2vw,34px);font-weight:800;letter-spacing:-1px;color:var(--ink);margin-bottom:18px}
+.market-search-controls{display:flex;align-items:center;gap:12px;min-width:0}
+body.public-mode .market-search-field{min-height:58px;background:#fff;border:1px solid #dfe6df;box-shadow:0 2px 6px #152b1704;border-radius:14px;padding:0 17px;color:var(--madina);flex:1}
+body.public-mode .market-search-field:focus-within{outline:2px solid #429b77;outline-offset:1px}
+body.public-mode .market-search-field input{padding:12px 0;font-size:16px}
+body.public-mode .market-refine{display:flex;gap:10px;margin:0}
+body.public-mode .market-location{gap:0;position:relative;color:var(--madina)}
+body.public-mode .market-location>.icon{position:absolute;left:13px;z-index:1;pointer-events:none}
+body.public-mode .market-refine select{color:var(--madina-ink);background:#fff;border:1px solid #dfe6df;border-radius:12px;padding:0 14px;min-height:58px;font-size:14px;font-weight:650;max-width:100%}
+body.public-mode .market-location select{padding-left:39px}
+.madina-banner{display:grid;grid-template-columns:1.04fr .96fr;min-height:266px;position:relative;overflow:hidden;border-radius:23px;background:var(--madina-deep);color:#fff;isolation:isolate}
+.madina-banner-content{position:relative;z-index:2;padding:30px 35px 31px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start}
+.madina-kicker{display:flex;align-items:center;gap:6px;color:#f1d59d;font-size:12px;font-weight:750;letter-spacing:.15px;margin-bottom:12px}
+.madina-kicker .icon{width:15px;height:15px}
+.madina-banner h1{font-size:clamp(33px,4.25vw,56px);line-height:1.01;letter-spacing:-2px;margin:0;color:#fff;font-weight:830}
+.madina-banner p{color:#dce7dc;font-size:15px;margin:14px 0 20px;line-height:1.5}
+.madina-banner-actions{display:flex;align-items:center;gap:15px;flex-wrap:wrap}
+.madina-banner .btn.primary{background:#f3d288;border:0;color:#24402c;box-shadow:none;border-radius:10px;padding:12px 17px;font-size:14px;min-height:43px;font-weight:800}
+.madina-banner .btn.primary:hover{background:#ffe0a4}
+.madina-sell{background:none;color:#fff;font-weight:700;font-size:13px;display:flex;gap:7px;align-items:center;min-height:42px;padding:0}
+.madina-sell .icon{width:16px;height:16px}
+.madina-banner-visual{position:relative;isolation:isolate;display:grid;place-items:center;overflow:hidden;background:radial-gradient(circle at 65% 42%,#447b56,#174c37 67%,#0c382c)}
+.madina-hero-glow{position:absolute;right:-5%;width:82%;aspect-ratio:1;border:1px solid #f3d28835;border-radius:50%;box-shadow:0 0 0 42px #f3d2880a,0 0 0 84px #f3d28808;transform:rotate(-12deg)}
+.madina-hero-mark{position:relative;width:min(42%,190px);aspect-ratio:1;border-radius:26%;transform:rotate(-8deg);box-shadow:0 20px 60px #082a22a0}
+.madina-banner-visual::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0c382c,transparent 36%);pointer-events:none}
+.madina-category-section{margin:27px 0 25px}
+.madina-section-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:13px}
+.madina-section-heading h2,.market-results-head h2{color:var(--madina-ink);font-weight:800;font-size:23px;letter-spacing:-.7px;margin:0}
+.madina-text-link{background:none;color:var(--madina);font-size:13px;font-weight:750;display:flex;align-items:center;gap:6px;padding:8px 0;white-space:nowrap}
+.madina-text-link .icon{width:17px;height:17px}
+body.public-mode .market-categories{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:11px;overflow:visible;margin:0;align-items:stretch}
+body.public-mode .category-tile{background:white;border:1px solid #e4e9e3;border-radius:14px;padding:13px 4px 11px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:10px;min-height:104px;color:#3e5148;min-width:0;transition:border-color .15s,background .15s}
+body.public-mode .category-tile span{width:48px;height:48px;display:grid;place-items:center;border:0;border-radius:15px;background:#e6f0e9;color:#226347}
+body.public-mode .category-tile .icon{width:24px;height:24px}
+body.public-mode .category-tile b{font-size:12px;font-weight:700;word-break:normal;overflow-wrap:anywhere;line-height:1.2}
+body.public-mode .category-tile.active{border:2px solid #176345;background:#f7fbf6;color:#124c37;padding:12px 3px 10px}
+body.public-mode .category-tile.active span{background:var(--madina);color:#fff}
+body.public-mode .category-tile:hover{border-color:#8fba9c}
+body.public-mode .category-tile.cat-0:not(.active) span{background:#fff0d6;color:#a86a1d}
+body.public-mode .category-tile.cat-1:not(.active) span{background:#f3e8ec;color:#96566f}
+body.public-mode .category-tile.cat-2:not(.active) span{background:#e5edf8;color:#3e6894}
+body.public-mode .category-tile.cat-3:not(.active) span{background:#ebe7f6;color:#7555a0}
+body.public-mode .category-tile.cat-4:not(.active) span{background:#f8eadd;color:#aa6538}
+body.public-mode .category-tile.cat-5:not(.active) span{background:#e5f1ed;color:#2e785e}
+body.public-mode .category-tile.cat-6:not(.active) span{background:#e6efd9;color:#628143}
+body.public-mode .category-tile.cat-7:not(.active) span{background:#e9edf0;color:#596c7a}
+body.public-mode .market-results-head{margin:19px 0 15px}
+body.public-mode .market-result-actions .btn{border-radius:10px;background:#fff;border-color:#e1e7e0;color:#364f42;font-weight:650}
+body.public-mode .market-listings{grid-template-columns:repeat(4,minmax(0,1fr));gap:19px}
+body.public-mode .market-card{border:1px solid #e2e8e1;border-radius:17px;box-shadow:0 3px 13px #122a1c06;transition:box-shadow .2s,transform .2s}
+body.public-mode .market-card:hover{box-shadow:0 9px 24px #163b2616;transform:translateY(-2px)}
+body.public-mode .market-picture{aspect-ratio:5/4;background:#e9eee7;border-radius:0}
+body.public-mode .market-picture img{object-fit:cover}
+body.public-mode .market-favorite{background:white;border:1px solid #edf0ea;border-radius:50%;box-shadow:0 2px 8px #18332612;top:10px;right:10px;color:#344a3c}
+body.public-mode .market-favorite.selected{color:#b84b49}
+body.public-mode .listing-kind{font-size:11px;font-weight:750;border-radius:7px;background:#ffffffec;color:#214533;padding:6px 9px}
+body.public-mode .market-card-info{padding:15px 15px 17px;gap:7px}
+body.public-mode .market-card-info strong{color:var(--madina);font-size:20px;letter-spacing:-.55px;line-height:1.15}
+body.public-mode .market-card-info b{font-size:15px;line-height:1.35;font-weight:720}
+body.public-mode .market-card-info>span,body.public-mode .market-card-info>small{font-size:12px;color:#6b786f}
+body.public-mode .market-empty{border:1px solid #e3e8e0;background:white;box-shadow:none;border-radius:17px;padding:38px 20px}
+body.public-mode .shops-grid{gap:14px}
+body.public-mode .shop-tile{padding:20px;border-radius:17px;box-shadow:0 3px 13px #122a1c04}
+body.public-mode .market-account-signin{background:white;border:1px solid #e1e7e0}
+body.public-mode .market-account-actions{gap:13px}
+body.public-mode .market-account-actions .quick-tile{border-radius:15px;min-height:86px}
+body.public-mode .mobile-nav{display:none}
+.brand .logomark{background:transparent}
+.brand .logomark img,.madina-private-logo{width:43px;height:43px;display:block;border-radius:11px;flex-shrink:0}
+body:not(.public-mode) .shell>aside{padding-top:27px}
+body:not(.public-mode) .main{max-width:1500px;margin:auto}
+body:not(.public-mode) .topbar{box-shadow:none}
+body:not(.public-mode) .panel,body:not(.public-mode) .kpi{border-radius:17px;box-shadow:0 4px 18px #172a2307}
+body:not(.public-mode) .hero.pro-hero{border-radius:22px;box-shadow:0 8px 30px #172a2310}
+body:not(.public-mode) .quick-tile{border-radius:14px}
+body:not(.public-mode) .dash-heading h1{letter-spacing:-.9px}
+@media(min-width:1450px){body.public-mode .market-listings{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media(max-width:1110px){
+  .madina-top-inner{gap:12px}.madina-desktop-nav button{padding:10px 8px}.madina-desktop-nav button .icon{display:none}
+  .madina-brand>span{font-size:20px}body.public-mode .market-categories{display:flex;overflow:auto;scrollbar-width:none;gap:9px}
+  body.public-mode .category-tile{flex:0 0 88px}
+  body.public-mode .market-listings{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:760px){
+  body.public-mode .topbar{padding:0 15px;min-height:63px}
+  .madina-top-inner{min-height:63px;gap:10px}
+  .madina-brand{gap:8px}.madina-brand img{width:37px;height:37px;border-radius:10px}.madina-brand>span{font-size:19px;letter-spacing:-.65px}.madina-brand strong{margin-left:3px}
+  .madina-desktop-nav{display:none}
+  .madina-header-actions{gap:6px}.madina-header-sell{min-height:39px;padding:0 10px;font-size:12px}.madina-header-sell .icon{width:16px;height:16px}
+  .madina-install{width:39px;min-height:39px;display:flex}
+  body.public-mode .main{padding:14px 14px calc(88px + env(safe-area-inset-bottom))}
+  body.public-mode .market-discovery{margin-bottom:12px}
+  .market-search-controls{flex-wrap:wrap;gap:8px}
+  body.public-mode .market-search-field{min-height:51px;flex:0 0 100%;padding:0 12px;border-radius:11px}
+  body.public-mode .market-refine{width:100%;flex-wrap:nowrap;gap:8px}
+  body.public-mode .market-location{flex:1;min-width:0}
+  body.public-mode .market-refine select{min-height:43px;font-size:14px;padding:0 10px;flex:1}
+  body.public-mode .market-location select{padding-left:33px;width:100%}
+  body.public-mode .market-location>.icon{left:10px}
+  .madina-banner{border-radius:17px;min-height:210px;grid-template-columns:1fr .44fr}
+  .madina-banner-content{padding:20px 0 20px 18px}
+  .madina-kicker{font-size:10px;margin-bottom:9px}
+  .madina-banner h1{font-size:clamp(27px,7vw,35px);letter-spacing:-1.2px}
+  .madina-banner p{font-size:12px;margin:10px 0 13px;max-width:250px}
+  .madina-banner-actions{gap:7px}
+  .madina-banner .btn.primary{font-size:11px;min-height:36px;padding:8px 10px;gap:5px}
+  .madina-banner .btn.primary .icon{height:15px;width:15px}
+  .madina-sell{font-size:11px;min-height:32px}
+  .madina-hero-mark{width:76%;border-radius:23%;transform:rotate(-10deg) translateX(7%)}
+  .madina-banner-visual::after{background:linear-gradient(90deg,#0c382c,transparent 25%)}
+  .madina-category-section{margin:21px 0 20px}
+  .madina-section-heading{margin-bottom:9px}.madina-section-heading h2,.market-results-head h2{font-size:19px;letter-spacing:-.45px}
+  .madina-text-link{font-size:11px;gap:5px}
+  body.public-mode .market-categories{gap:7px;padding:1px 0 4px;margin:0 -1px}
+  body.public-mode .category-tile{flex:0 0 76px;min-height:89px;border-radius:12px;gap:6px;padding:8px 3px}
+  body.public-mode .category-tile.active{padding:7px 2px}
+  body.public-mode .category-tile span{width:40px;height:40px;border-radius:11px}
+  body.public-mode .category-tile .icon{width:23px;height:23px}
+  body.public-mode .category-tile b{font-size:10.5px}
+  body.public-mode .market-results-head{margin:12px 0 11px}
+  body.public-mode .market-listings{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  body.public-mode .market-card{border-radius:13px}
+  body.public-mode .market-card-info{padding:11px 9px 12px;gap:5px}
+  body.public-mode .market-card-info strong{font-size:16px;letter-spacing:-.4px}
+  body.public-mode .market-card-info b{font-size:13px}
+  body.public-mode .market-card-info>span,body.public-mode .market-card-info>small{font-size:10.5px}
+  body.public-mode .market-favorite{top:6px;right:6px}
+  body.public-mode .market-empty{padding:28px 16px}
+  body.public-mode .mobile-nav{display:flex;background:white;border-top:1px solid #e0e7e0;box-shadow:0 -3px 20px #163b2608;padding-top:7px}
+  body.public-mode .mobile-nav button.active{color:var(--madina)}
+  body.public-mode .mobile-nav button.active .nav-icon{background:#e6f1e8;border-radius:12px}
+  body.public-mode .mobile-nav .sale-nav-icon{background:var(--madina);color:white;box-shadow:0 3px 7px #104c3c30}
+  .madina-private-logo{width:34px;height:34px;border-radius:9px}
+  body:not(.public-mode) .main{padding-top:17px}
+}
+@media(max-width:350px){
+  body.public-mode .topbar{padding:0 10px}
+  .madina-brand>span{font-size:16px}
+  .madina-brand img{width:33px;height:33px}
+  .madina-header-sell{padding:0 8px}
+  body.public-mode .main{padding-left:10px;padding-right:10px}
+  .madina-banner-content{padding-left:13px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
+/* Editorial marketplace image, optimized WebP, cached locally by the PWA. */
+.madina-banner-visual{background:var(--madina-deep) url("../madina-market.webp") 70% center/cover no-repeat}
+.madina-banner-visual::after{background:linear-gradient(90deg,#0c382c 0%,#0c382c00 31%)}
+@media(max-width:760px){.madina-banner{grid-template-columns:1fr .51fr}.madina-banner-visual{background-position:78% center}.madina-banner-visual::after{background:linear-gradient(90deg,#0c382c 0%,#0c382c15 43%)}}
+@media(min-width:761px) and (max-width:950px){body.public-mode .topbar{padding:0 15px}.madina-top-inner{gap:9px}.madina-desktop-nav button{padding:10px 6px;font-size:12px}.madina-brand img{width:39px;height:39px}.madina-brand>span{font-size:18px}.madina-header-sell{padding:0 11px}.madina-header-actions{gap:5px}}
+@media(max-width:760px){.madina-header-sell{display:none}.madina-brand>span{font-size:21px}}

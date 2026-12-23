@@ -1,10 +1,10 @@
-# Madina Marché — V8.0 (pilote)
+# Madina Marché — V9.0 (pilote)
 [Ouvrir l'application](https://0xmob-net.github.io/compta-guinee/)
 
 PWA en français et francs guinéens (FG), installable depuis le navigateur Android/iOS.
 Madina Marché est l'écran d'accueil public. Mon compte → Ma boutique ouvre la gestion privée. Le bouton Marché ramène au canal public.
 
-La V8 modernise l’identité, le marché public, la navigation et l’espace de gestion. Les comptes, données, annonces et clés de stockage V7 sont conservés sans migration.
+La V9 ajoute l’administration, la vérification manuelle des contacts, les commandes avec paiement à la remise, les avis issus des commandes terminées, la reprise des brouillons et le cache public hors connexion. Les comptes, annonces, données et clés locales existants sont conservés. Appliquer backend/migration_v9.sql avant de publier la V9. La vérification contrôle la possession du contact, elle ne garantit pas la fiabilité du vendeur.
 
 La V7 ajoute les conversations privées entre acheteurs et vendeurs, les liens WhatsApp contextualisés et les reçus PDF hors connexion. Voir [MESSAGING.md](docs/MESSAGING.md). La V6 ajoute un espace Formations avec publication et inscriptions, en plus de la recherche optimisée de V5.1. Voir [architecture des formations](docs/TRAINING.md). Voir [choix produit et protocole terrain](docs/PRODUCT.md).
 
@@ -23,6 +23,7 @@ La V7 ajoute les conversations privées entre acheteurs et vendeurs, les liens W
       trainings.js           Sessions publiques, inscriptions, gestion des places
       rentals.js             Biens et loyers
       sync.js                Synchronisation privée, révisions et conflits
+      marketplus.js          Commandes, vérifications, modération et cache public
       navigation.js          Routage public/privé, intégration et démarrage
       style.css              Design responsive
     backend/                 Schéma et migrations SQL, fonction compte
@@ -44,7 +45,15 @@ Ouvrir http://localhost:8080. Ne pas utiliser file:// pour le service worker. Le
 Le test mobile live utilise Playwright (tests/qa-mobile.py) dans GitHub Actions sur Ubuntu 24.04. Il crée un unique compte fictif et retire ses annonces. Nettoyer le compte technique après le test.
 
 ## Données, sécurité et limites
-Les comptes du marché utilisent un identifiant choisi, mot de passe de 12 caractères minimum et code de secours. Les numéros vendeurs ne sont pas vérifiés. Les écritures Supabase sont protégées par RLS ; ne jamais publier une clé service_role. Les photos et annonces publiques sont visibles de tous.
-La comptabilité est locale et séparée par compte sur un même navigateur, avec un espace invité. Les anciennes données restent intactes et sont copiées uniquement après confirmation par leur propriétaire. Pour un compte connecté, la synchronisation privée se déclenche au démarrage, après une modification, au retour du réseau et toutes les 60 secondes lorsque l'application est visible. Les versions divergentes nécessitent une décision explicite et les deux copies sont conservées sur l'appareil avant remplacement. Elle n'est pas garantie lorsque l'application est fermée ; les annonces et les photos nécessitent Internet. Export JSON recommandé. Pas de chiffrement local ni de gestion d'équipe. La copie distante est limitée à 2 Mo par compte (seuil client 1,9 Mo). L'option « Rester connecté » conserve le jeton de session dans le navigateur : décocher sur un appareil partagé. L'installation PWA n'exige aucun compte ChatGPT.
-Les signalements sont enregistrés pour modération. Aucun paiement, abonnement, livraison ou séquestre en ligne n'est implémenté.
+Les comptes existants utilisent un identifiant, un mot de passe de 12 caractères minimum et un code de secours. Les contacts vendeurs peuvent recevoir un badge après contrôle manuel par un administrateur. L’authentification SMS n’est pas encore active : elle nécessite un prestataire SMS, une configuration Auth et une stratégie de rattachement des comptes existants. Les écritures Supabase sont protégées par RLS ; ne jamais publier une clé service_role. Les photos et annonces publiques sont visibles de tous.
+La comptabilité est locale et séparée par compte sur un même navigateur, avec un espace invité. Les anciennes données restent intactes et sont copiées uniquement après confirmation par leur propriétaire. Pour un compte connecté, la synchronisation privée se déclenche au démarrage, après une modification, au retour du réseau et toutes les 60 secondes lorsque l'application est visible. Les versions divergentes nécessitent une décision explicite et les deux copies sont conservées sur l'appareil avant remplacement. Elle n'est pas garantie lorsque l'application est fermée ; les dernières annonces et photos publiques consultées peuvent être lues hors connexion, sans garantie d’actualité ; les brouillons sont locaux et une publication explicitement confirmée hors connexion est réessayée au retour du réseau lorsque l’application est ouverte. Export JSON recommandé. Pas de chiffrement local ni de gestion d'équipe. La copie distante est limitée à 2 Mo par compte (seuil client 1,9 Mo). L'option « Rester connecté » conserve le jeton de session dans le navigateur : décocher sur un appareil partagé. L'installation PWA n'exige aucun compte ChatGPT.
+Les signalements sont enregistrés pour modération. Aucun paiement en ligne, suivi GPS ou abonnement payant n’est actif.
 Avant ouverture commerciale : audit indépendant, vérification des contacts, modération, sauvegardes, règles de confidentialité et de publication, hébergement approprié et intégration serveur d'un prestataire de paiement.
+
+## Feuille de route
+- Authentification par téléphone vérifié : fournisseur SMS compatible Guinée, test réel, limitation des abus, rattachement sécurisé des comptes.
+- Paiements : convention marchand et couverture GNF/Orange Money/MoMo confirmée par le prestataire, Edge Function serveur et vérification des notifications de paiement. Pas de clé secrète dans GitHub Pages.
+- Livraison : partenaires, frais confirmés, preuve de remise et litiges.
+- Vitrines et annonces sponsorisées : règles de modération, tarifs, activation après test.
+- Écoles : module séparé avec accès par établissement, rôle du personnel, gestion des consentements et protection renforcée des données des mineurs. Ne pas utiliser les comptes du marché public pour exposer des dossiers scolaires.
+- Flutter : conserver la même base et les mêmes règles d’accès lors du développement mobile.

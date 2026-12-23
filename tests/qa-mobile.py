@@ -5,7 +5,7 @@ import os, re, secrets, time, urllib.request, urllib.parse, json
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 URL="https://0xmob-net.github.io/compta-guinee/"
-BUILD="9.0.0"
+BUILD="9.1.0"
 TEST="cgmobile_"+os.getenv("GITHUB_RUN_ID",secrets.token_hex(4))[-12:]
 PW="Qa!"+secrets.token_urlsafe(27)
 def log(s): print("PASS "+s,flush=True)
@@ -327,7 +327,7 @@ def wait_for_deploy():
                 if 'name="application-version" content="'+BUILD+'"' in r.read().decode():return
         except Exception: pass
         time.sleep(8)
-    raise RuntimeError("Déploiement 9.0.0 non disponible")
+    raise RuntimeError("Déploiement 9.1.0 non disponible")
 if __name__=="__main__":
     print("Compte technique :",TEST,flush=True)
     wait_for_deploy()

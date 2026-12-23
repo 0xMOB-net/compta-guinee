@@ -18,13 +18,20 @@ function navButton({label, icon, route, act, active=false, featured=false}, mobi
 function navigationItems(route, tab, mobile) {
   if (isPublicPage(route)) {
     const inMarket = route === "market";
+    if(mobile)return [
+      {label:"Accueil",icon:"market",act:"browse:annonces",active:inMarket&&tab!=="favoris"},
+      {label:"Recherche",icon:"search",act:"v9Search"},
+      {label:"Publier",icon:"plus",act:"marketPublish",featured:true},
+      {label:"Messages",icon:"message",act:"chatInbox",active:route==="messages"},
+      {label:"Profil",icon:"user",route:"marketAccount",active:route==="marketAccount"||route==="trainingAccount"||tab==="favoris"}
+    ];
     return [
-      {label:"Marché", icon:"market", act:"browse:annonces", active:(inMarket&&(tab==="annonces"||mobile&&tab==="boutiques"))||route==="trainings"},
-      ...(!mobile?[{label:"Boutiques",icon:"box",act:"browse:boutiques",active:inMarket&&tab==="boutiques"}]:[]),
-      ...(typeof chatAction==="function"?[{label:"Messages",icon:"message",act:"chatInbox",active:route==="messages"}]:mobile?[{label:"Boutiques",icon:"box",act:"browse:boutiques",active:inMarket&&tab==="boutiques"}]:[]),
-      {label:"Publier", icon:"plus", act:"marketPublish", featured:true},
-      {label:"Favoris", icon:"heart", act:"browse:favoris", active:inMarket&&tab==="favoris"},
-      {label:mobile?"Compte":"Mon compte", icon:"user", route:"marketAccount", active:route==="marketAccount"||route==="trainingAccount"}
+      {label:"Accueil",icon:"market",act:"browse:annonces",active:inMarket&&tab==="annonces"},
+      {label:"Boutiques",icon:"box",act:"browse:boutiques",active:inMarket&&tab==="boutiques"},
+      {label:"Messages",icon:"message",act:"chatInbox",active:route==="messages"},
+      {label:"Publier",icon:"plus",act:"marketPublish",featured:true},
+      {label:"Favoris",icon:"heart",act:"browse:favoris",active:inMarket&&tab==="favoris"},
+      {label:"Mon compte",icon:"user",route:"marketAccount",active:route==="marketAccount"||route==="trainingAccount"}
     ];
   }
   const slots = (mobile ? PRIVATE_NAV.filter(([id])=>["dashboard","products","sales","reports","settings"].includes(id)) : PRIVATE_NAV)
@@ -50,7 +57,7 @@ dashboard = function() {
 };
 const baseSettings = settingsPage;
 settingsPage = function() {
-  return baseSettings().replace(/Version pilote [\d.]+/,"Version 8.0.0")+syncPanel()+(loginId()?'<section class="panel">'+setting("download","Copies de conflit","Conservez ou exportez les versions écartées.",btn("Voir les copies","syncArchives","small"))+'</section>':"")+
+  return baseSettings().replace(/Version pilote [\d.]+/,"Version 9.0.0")+syncPanel()+(loginId()?'<section class="panel">'+setting("download","Copies de conflit","Conservez ou exportez les versions écartées.",btn("Voir les copies","syncArchives","small"))+'</section>':"")+
     '<section class="panel"><div class="panel-head"><h2>Espaces</h2></div>'+
     setting("market","Madina Marché","Recherchez des produits sur le marché public.",btn("Ouvrir","marketNav","small","market"))+
     setting("house","Mes logements","Loyers et gestion privée.",'<button class="btn small" data-nav="rentals">Ouvrir</button>')+
@@ -123,6 +130,7 @@ render = function() {
 const routeBaseAction = action;
 action = function(value) {
   const [name, tab, detail] = value.split(":");
+  if(typeof marketPlusAction==="function"&&marketPlusAction(value))return;
   if(typeof chatAction==="function"&&chatAction(value))return;
   if(typeof receiptV7Action==="function"&&receiptV7Action(value))return;
   if(typeof trainingAction==="function"&&trainingAction(value))return;
@@ -148,7 +156,7 @@ page="market";
 const deep = new URLSearchParams(location.search).get("annonce");
 render();
 loadMarket();
-if(loginId())loadOwn(false);
+if(loginId()){loadOwn(false);if(typeof sendV9Draft==="function")sendV9Draft();}
 const trainingDeep=new URLSearchParams(location.search).get("formation");
 if(trainingDeep&&UUID_RE.test(trainingDeep)){navTo("trainings");trainingDetail(trainingDeep)}
 else if(deep&&UUID_RE.test(deep))listingDetail(deep);

@@ -20,7 +20,10 @@ listingTile=function(r){let html=v9Tile(r);if(dataSaver)html=html.replace(/<img 
 const v9ShopTile=shopTile;
 shopTile=function(s){const html=v9ShopTile(s);return verified(s)?html.replace('</small>','</small>'+verifiedBadge(s)):html};
 const v9MarketBody=marketBody;
-marketBody=function(){return v9MarketBody().replace('<div class="market-results-head">','<div class="market-utility"><button type="button" class="data-saving" data-action="v9Data" aria-pressed="'+dataSaver+'">'+ic("phone")+' Économie de données '+(dataSaver?'activée':'')+'</button></div><div class="market-results-head">')};
+marketBody=function(){
+  const html=v9MarketBody(),dataButton='<button type="button" class="data-saving" data-action="v9Data" aria-pressed="'+dataSaver+'">'+ic("phone")+' Économie de données '+(dataSaver?'activée':'')+'</button>';
+  return html.includes('<h2>Catégories</h2>')?html.replace('<h2>Catégories</h2>','<h2>Catégories</h2>'+dataButton):html.replace('<div class="market-results-head">','<div class="market-utility">'+dataButton+'</div><div class="market-results-head">');
+};
 const v9Detail=listingDetail;
 listingDetail=async function(id,sample=false){await v9Detail(id,sample);const listing=marketRows.concat(ownRows).find(x=>x.id===id);const target=$(".listing-detail");if(!target||!listing||sample)return;if(navigator.onLine&&!offlineMarket)await refreshVerification([listing]);if(!target.isConnected)return;if(verified(listing)){const block=target.querySelector(".seller-block small");if(block)block.innerHTML=verifiedBadge(listing)}if(offlineMarket||!navigator.onLine){target.insertAdjacentHTML("afterbegin",'<div class="notice warn">Annonce enregistrée hors connexion. Vérifiez la disponibilité au retour du réseau.</div>');return}if(listing.kind==="vente"&&listing.category!=="Immobilier"&&Number(listing.price)>0&&listing.owner_id!==loginId())target.querySelector(".contact-grid")?.insertAdjacentHTML("beforebegin",'<div class="v9-order-cta">'+btn("Commander","v9Order:"+id,"primary","cart")+'<small>Paiement à la remise. Frais de livraison à convenir avec le vendeur.</small></div>');if(listing.owner_id)target.insertAdjacentHTML("beforeend",'<div class="inline-actions">'+btn("Avis du vendeur","v9Reviews:"+listing.owner_id,"small","star")+'</div>')};
 const v9LoadOwn=loadOwn;

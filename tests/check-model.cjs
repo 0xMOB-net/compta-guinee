@@ -53,6 +53,9 @@ run(fs.readFileSync(src("receipts.js"),"utf8"));
 assert.equal(run('phoneNorm("620 00 00 00")'),"224620000000");
 assert.throws(()=>run('phoneNorm("123")'),/numéro guinéen/);
 assert.ok(run('marketBody()').includes("Achetez et vendez en Guinée"));
+assert.ok(run('marketBody().includes("madina-banner")'));
+assert.ok(run('marketBody().includes("Les bons plans")'));
+assert.equal(run('marketBody().match(/id="marketSearch"/g).length'),1);
 assert.ok(run('listingTile(SAMPLE[0])').includes("190"));
 assert.ok(run('listingTile({...SAMPLE[0],title:"<img onerror=alert(1)>"})').includes("&lt;img"));
 assert.ok(run('rentalsPage()').includes("Mes logements"));
@@ -104,7 +107,7 @@ assert.ok(!run('navigation(true)').includes('data-nav="products"'));
 assert.ok(!run('navigation(false)').includes('data-nav="dashboard"'));
 assert.ok(run('navigation(true)').includes('chatInbox'));
 run('page="marketAccount";render()');
-assert.ok(nodes["#app"].innerHTML.includes("Ma boutique"));
+assert.ok(nodes["#app"].innerHTML.includes("Gérer ma boutique"));
 assert.ok(nodes["#app"].innerHTML.includes('data-action="privateNav"'));
 run('page="dashboard";render()');
 assert.ok(run('navigation(true)').includes('data-nav="products"'));
@@ -148,3 +151,4 @@ const pdf=Buffer.from(run('receiptPDF(receiptModel(db.records.at(-1).id))'));ass
 if(process.env.QA_PDF)fs.writeFileSync(process.env.QA_PDF,pdf);
 if(process.env.QA_HTML_DIR){run('chatSelected={id:"33333333-3333-4333-8333-333333333333",listing_id:"44444444-4444-4444-8444-444444444444",buyer_id:loginId(),seller_name:"Boutique test",listing_title:"Riz"};page="messages";render()');fs.writeFileSync(require("node:path").join(process.env.QA_HTML_DIR,"chat-thread.html"),nodes["#app"].innerHTML)}
 console.log("PASS : marché prioritaire, messagerie échappée, vidage compte, reçu PDF et conditionnement.");
+

@@ -1,0 +1,148 @@
+name: Test réel V12 — inscription et annonce (ponctuel)
+on:
+  push:
+    branches:
+      - qa-v12-live-2412
+    paths:
+      - .github/workflows/live-v12-smoke-once.yml
+permissions:
+  contents: read
+jobs:
+  smoke:
+    if: github.event.head_commit.message == 'QA V12 production ponctuelle 2412'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Installer Playwright (version du projet)
+        run: |
+          python -m pip install playwright==1.56.0
+          python -m playwright install --with-deps chromium
+      - name: Parcours mobile sur le véritable site public
+        run: |
+          python -u - <<'PY'
+          import base64, json, os, secrets, struct, zlib
+          from playwright.sync_api import sync_playwright, expect
+          SITE='https://0xmob-net.github.io/compta-guinee/'
+          API='https://lklrhwjddilrpfxilwcx.supabase.co'
+          alias='qa_v12_'+secrets.token_hex(5)
+          password='Qa!'+secrets.token_urlsafe(27)
+          os.environ['QA_ID']=alias
+          title='TEST TECHNIQUE V12 '+alias+' - NE PAS ACHETER'
+          seller='Test technique V12'
+          def log(s): print(s,flush=True)
+          def png():
+              def chunk(k,data):
+                  return struct.pack('>I',len(data))+k+data+struct.pack('>I',zlib.crc32(k+data)&0xffffffff)
+              w,h=240,300
+              raw=b''.join(b'\x00'+b''.join(bytes([26,89,66] if x<12 or x>=w-12 or y<12 or y>=h-12 else [224,239,228]) for x in range(w)) for y in range(h))
+              return b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>2I5B',w,h,8,2,0,0,0))+chunk(b'IDAT',zlib.compress(raw))+chunk(b'IEND',b'')
+          def act(p,a): p.locator('[data-action="'+a+'"]:visible').first.click()
+          def submit(p): p.locator('#modalForm button[type=submit]').click()
+          def field(p,n,v): p.locator('#f_'+n).fill(v)
+          def app(b):
+              c=b.new_context(viewport={'width':360,'height':800},is_mobile=True,has_touch=True)
+              p=c.new_page(); p.set_default_timeout(25000)
+              p.on('dialog',lambda d:d.accept())
+              p.goto(SITE,wait_until='domcontentloaded',timeout=60000)
+              expect(p.locator('meta[name=application-version]')).to_have_attribute('content','12.0.0')
+              return c,p
+          def card(p): return p.locator('.market-card').filter(has_text=alias)
+          def check_fit(p):
+              assert p.evaluate('document.documentElement.scrollWidth <= innerWidth+2')
+          log('IDENTIFIANT TEST: '+alias)
+          with sync_playwright() as pw:
+              browser=pw.chromium.launch()
+              ctx,p=app(browser)
+              visitor=None
+              owner=None
+              lid=None
+              try:
+                  check_fit(p)
+                  act(p,'marketPublish')
+                  expect(p.locator('#f_display_name')).to_be_visible()
+                  field(p,'display_name',seller); field(p,'username',alias); field(p,'password',password)
+                  # Real production Edge Function, then real Auth token and metadata update.
+                  with p.expect_response(lambda r:r.url==API+'/functions/v1/cg-register' and r.request.method=='POST',timeout=45000) as registration:
+                      submit(p)
+                  assert registration.value.ok, 'Inscription: HTTP '+str(registration.value.status)
+                  expect(p.locator('.recovery-code')).to_be_visible(timeout=45000)
+                  owner=p.evaluate('loginId()')
+                  assert owner, 'Aucune session après création'
+                  log('PASS inscription réelle par Edge Function, authentification et code de secours; ID='+owner)
+                  act(p,'recoveryDone')
+                  expect(p.locator('#f_contact_phone')).to_be_visible(timeout=45000)
+                  field(p,'contact_phone','000000000')
+                  p.locator('#f_contact_city').select_option('Labé')
+                  with p.expect_response(lambda r:r.url==API+'/auth/v1/user' and r.request.method=='PUT',timeout=30000) as profile:
+                      submit(p)
+                  assert profile.value.ok, 'Profil: HTTP '+str(profile.value.status)
+                  expect(p.locator('#f_title')).to_be_visible(timeout=45000)
+                  expect(p.locator('.seller-contact-preview')).to_contain_text(seller)
+                  expect(p.locator('#f_public_phone')).to_have_value('224000000000')
+                  expect(p.locator('#f_city')).to_have_value('Labé')
+                  assert not p.locator('#f_seller_name').is_visible()
+                  log('PASS profil enregistré dans Auth et repris automatiquement')
+                  field(p,'title',title); field(p,'price','1000')
+                  p.locator('#f_category').select_option('Alimentation')
+                  field(p,'description','Annonce fictive de contrôle. Aucun produit à vendre. Ne pas contacter.')
+                  p.locator('#marketPhoto').set_input_files({'name':'test-v12.png','mimeType':'image/png','buffer':png()})
+                  expect(p.locator('.gallery-preview img').first).to_be_visible(timeout=30000)
+                  p.locator('[name=publishConsent]').check()
+                  check_fit(p)
+                  with p.expect_response(lambda r:r.url.startswith(API+'/rest/v1/cg_listings') and r.request.method=='POST',timeout=45000) as publication:
+                      submit(p)
+                  assert publication.value.ok, 'Annonce: HTTP '+str(publication.value.status)
+                  rows=publication.value.json()
+                  lid=rows[0]['id'] if isinstance(rows,list) and rows else None
+                  assert lid
+                  expect(p.locator('#modal .modal')).to_have_count(0,timeout=45000)
+                  log('PASS publication réelle avec photo; ID='+lid)
+                  visitor,v=app(browser)
+                  v.locator('#marketSearch').fill(alias)
+                  expect(card(v)).to_be_visible(timeout=45000)
+                  expect(card(v).locator('.market-card-info')).to_contain_text('1')
+                  assert card(v).locator('img').evaluate('(im)=>im.complete && im.naturalWidth>0') or card(v).locator('img').evaluate('(im)=>im.decode().then(()=>im.naturalWidth>0)')
+                  assert not v.evaluate('loginId()')
+                  check_fit(v)
+                  card(v).locator('.market-picture').click()
+                  expect(v.locator('.listing-detail')).to_be_visible(timeout=25000)
+                  expect(v.locator('.listing-detail')).to_contain_text(seller)
+                  log('PASS annonce, image et fiche accessibles à un visiteur anonyme sur 360 px')
+                  # Verify persisted public metadata across a separate new session.
+                  c2,p2=app(browser)
+                  p2.locator('[data-nav="marketAccount"]:visible').first.click()
+                  act(p2,'auth:login')
+                  field(p2,'username',alias);field(p2,'password',password);submit(p2)
+                  expect(p2.locator('.account-banner')).to_contain_text(seller,timeout=45000)
+                  act(p2,'marketPublish')
+                  expect(p2.locator('#f_title')).to_be_visible()
+                  expect(p2.locator('.seller-contact-preview')).to_contain_text(seller)
+                  expect(p2.locator('#f_city')).to_have_value('Labé')
+                  log('PASS reconnexion indépendante et profil conservé, sans nouvelle saisie du nom/ville')
+                  c2.close()
+              finally:
+                  if owner:
+                      # Only the unique QA account's listings. Nothing else can be mutated.
+                      cleaned=p.evaluate('''async ({owner,alias})=>{
+                          if(loginId()!==owner) return {ok:false,reason:"session différente"};
+                          const rows=await rest("cg_listings",{select:"id,title,owner_id,status,image_path",owner_id:"eq."+owner},{auth:true});
+                          for(const r of rows){
+                            if(r.owner_id!==owner || !r.title.includes(alias)) return {ok:false,reason:"propriétaire ou titre inattendu"};
+                            await rest("cg_listings",{id:"eq."+r.id,owner_id:"eq."+owner},{method:"PATCH",body:{status:"archived"},auth:true,headers:{Prefer:"return=representation"}});
+                          }
+                          const verify=await rest("cg_listings",{select:"id,status",owner_id:"eq."+owner},{auth:true});
+                          return {ok:verify.every(r=>r.status==="archived"),count:verify.length};
+                      }''',{'owner':owner,'alias':alias})
+                      assert cleaned['ok'],cleaned
+                      log('PASS retrait des seules annonces du compte de test; nombre='+str(cleaned['count']))
+                      if visitor:
+                          visitor.close()
+                          c3,v3=app(browser); v3.locator('#marketSearch').fill(alias)
+                          expect(v3.locator('#marketResults')).to_contain_text('Aucun résultat',timeout=45000)
+                          assert card(v3).count()==0
+                          log('PASS retrait confirmé depuis une nouvelle session publique')
+                          c3.close()
+                      p.evaluate('''async()=>{if(loginId())await cgFetch("/auth/v1/logout",{method:"POST",auth:true});}''')
+                  ctx.close();browser.close()
+          log('RESULTAT: PARCOURS REEL V12 REUSSI')
+          PY

@@ -376,3 +376,16 @@ body.public-mode .market-results-head{display:flex;align-items:center;justify-co
  body.public-mode .category-tile span{width:39px;height:39px}
  body.public-mode .market-results-head{margin:10px 0 12px}
 }
+
+
+/* V12 candidate: shorter posting form. All private ledger styles unchanged. */
+.simple-publish .publish-options{padding:10px 12px;border:1px solid var(--line,#e0e5e0);border-radius:12px}
+.simple-publish .publish-options summary{font-weight:650;cursor:pointer;font-size:13px}
+.simple-publish .publish-options[open] summary{margin-bottom:14px}
+.seller-contact-preview{display:flex;align-items:center;gap:12px;padding:12px;border-radius:12px;background:#f2f6f3;color:#233f33}
+.seller-contact-preview>span{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#dfede2;flex-shrink:0}
+.seller-contact-preview>div{display:grid;gap:3px;min-width:0}
+.seller-contact-preview small{font-size:12px;color:#58685d;overflow-wrap:anywhere}
+.simple-publish .gallery-editor{border:1px dashed #c9d8cd;border-radius:14px;padding:12px}
+.simple-publish .gallery-upload{min-height:44px}
+@media(max-width:480px){.simple-publish .publish-options summary{font-size:13px}.seller-contact-preview{padding:10px}}

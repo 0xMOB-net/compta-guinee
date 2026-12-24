@@ -219,3 +219,17 @@ body.public-mode .market-card-info b{font-weight:650}
   body.public-mode .market-listings{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
   body.public-mode .market-card-info strong{font-size:clamp(14px,4.1vw,17px)}
 }
+
+/* V10 — uniform cards, reachable touch targets and visible keyboard focus. */
+body.public-mode .market-card{display:flex;flex-direction:column;min-width:0}
+body.public-mode .market-card-info{flex:1;align-content:start}
+body.public-mode .market-card-info b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;min-height:2.7em;overflow-wrap:anywhere}
+body.public-mode .market-card-info>span,body.public-mode .market-card-info>small{color:#465a4e}
+body.public-mode .market-favorite{min-width:44px;min-height:44px}
+body.public-mode .market-picture img{width:100%;height:100%;object-fit:cover}
+body.public-mode .market-picture .market-image-placeholder{height:100%;aspect-ratio:1}
+body.public-mode .market-search-field,body.public-mode .market-location,body.public-mode .market-refine select,body.public-mode .market-clear,body.public-mode .market-result-actions .btn,body.public-mode .data-saving,body.public-mode .madina-banner-actions .btn,body.public-mode .contact-grid .btn{min-height:44px}
+body.public-mode .market-clear{min-width:44px}
+body.public-mode button:focus-visible,body.public-mode a:focus-visible,body.public-mode input:focus-visible,body.public-mode select:focus-visible{outline:3px solid #b65b0c;outline-offset:2px}
+.contact-unavailable{font-size:13px;color:#465a4e;grid-column:1/-1}
+@media(max-width:760px){body.public-mode .market-card-info>span,body.public-mode .market-card-info>small{font-size:12px}body.public-mode .market-card-info b{min-height:2.7em;font-size:13px}}

@@ -115,7 +115,7 @@ function chatFromListing(id){
 async function chatFindOrCreate(listingId,owner){
  const params={select:CHAT_FIELDS,listing_id:"eq."+listingId,buyer_id:"eq."+owner,limit:"1"};
  let rows=await rest("cg_conversations",params,{auth:true});
- if(rows.length)return rows[0];
+ if(owner!==loginId())throw Error("Compte changé.");if(rows.length)return rows[0];
  try{rows=await rest("cg_conversations",{select:CHAT_FIELDS},{auth:true,method:"POST",body:{listing_id:listingId},headers:{Prefer:"return=representation"}})}
  catch(e){if(e.status!==409)throw e;rows=await rest("cg_conversations",params,{auth:true})}
  if(!rows?.length)throw Error("Conversation non confirmée.");

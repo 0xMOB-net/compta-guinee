@@ -1,4 +1,4 @@
-# Madina Marché — V10.0 RC1 (préproduction)
+# Madina Marché — V10.0 RC2 (préproduction)
 [Ouvrir l'application](https://0xmob-net.github.io/compta-guinee/)
 
 PWA en français et francs guinéens (FG), installable depuis le navigateur Android/iOS.
@@ -59,4 +59,11 @@ Avant ouverture commerciale : audit indépendant, vérification des contacts, mo
 - Flutter : conserver la même base et les mêmes règles d’accès lors du développement mobile.
 
 ## V10 — validation avant publication
-Cette version candidate ne doit pas être fusionnée dans main avant validation de la CI isolée, des tests sur une vraie base de test, d’une restauration des sauvegardes et des téléphones physiques. Voir tests/README.md. Les comptes existants et la structure SQL ne sont pas modifiés. Les favoris précédemment sans propriétaire sont conservés dans le mode invité. Aucun paiement réel activé.
+Cette version candidate ne doit pas être fusionnée dans main avant validation de la CI isolée, des tests sur une vraie base de test, d’une restauration des sauvegardes et des téléphones physiques. Voir tests/README.md. Les comptes existants restent inchangés ; RC2 ajoute une colonne de galerie, à appliquer exclusivement après validation. Les favoris précédemment sans propriétaire sont conservés dans le mode invité. Aucun paiement réel activé.
+
+### V10 RC2 — test uniquement
+- Galerie de 0 à 8 photos JPG compressées, couverture choisie, aperçu, retrait et navigation sur fiche produit.
+- Migration additive `backend/migration_v10_gallery.sql` nécessaire avant activation de RC2 ; conserve `image_path` utilisé en V9. Ne pas exécuter sur la production avant sauvegarde complète, tests isolés et validation.
+- Brouillons par compte sur l'appareil (selon espace disponible), identifiants stables pour éviter les doubles créations après interruption. Photos publiques ; ne jamais publier de justificatifs.
+- Retirer une photo de la galerie retire sa référence, mais ne supprime pas automatiquement son objet public : nettoyage contrôlé des objets orphelins à prévoir après validation de la migration et confirmation des références. Les anciens clients restent compatibles avec la couverture.
+- Test navigateur isolé : API simulée et écriture strictement locale. Test SQL PostgreSQL éphémère : contraintes et politiques RLS. Aucun test ne modifie les comptes ou annonces de production.

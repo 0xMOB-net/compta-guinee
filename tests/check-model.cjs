@@ -185,3 +185,9 @@ run(`localStorage.setItem(V9_CACHE,JSON.stringify({saved:Date.now(),rows:[{id:"e
 assert.deepEqual(JSON.parse(run("JSON.stringify(readPublicCache().rows.map(x=>x.id))")),["fresh"]);
 assert.ok(run('authForm.toString()').includes('name="remember">'));
 console.log("PASS : favoris séparés, données de session vidées, cache public expiré et connexion persistante facultative.");
+
+
+// Unverified contact metadata is presentation-only, scoped to the current session.
+assert.deepEqual(JSON.parse(run('JSON.stringify(sellerProfile({user_metadata:{madina_profile:{name:"Nimba test",phone:"620000000",city:"Labé"}}}))')),{name:"Nimba test",phone:"224620000000",city:"Labé"});
+assert.deepEqual(JSON.parse(run('JSON.stringify(sellerProfile({user_metadata:{madina_profile:{name:"",phone:"123",city:"invalide"}}}))')),{name:"",phone:"",city:"Conakry"});
+console.log("PASS : profil public et validation du contact non vérifié.");

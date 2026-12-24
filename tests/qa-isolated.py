@@ -55,7 +55,7 @@ def width(p):
     v=p.evaluate("({w:innerWidth, scroll:document.documentElement.scrollWidth})")
     assert v["scroll"]<=v["w"]+2,v
 def identity(p,id):
-    p.evaluate("""id=>sessionSet(id?{access_token:'synthetic',refresh_token:'synthetic',expires_at:Math.floor(Date.now()/1000)+3600,user:{id,email:'qa@example.invalid'}}:null,false)""",id)
+    p.evaluate("""id=>sessionSet(id?{access_token:'synthetic',refresh_token:'synthetic',expires_at:Math.floor(Date.now()/1000)+3600,user:{id,email:'qa@example.invalid',user_metadata:{madina_profile:{name:'Vendeur test',phone:'224620000000',city:'Conakry'}}}}:null,false)""",id)
     p.evaluate("render()")
 def check_browser(browser,label,viewport,full=False):
     ctx=browser.new_context(viewport=viewport,service_workers="block",is_mobile=label!="Ordinateur",has_touch=label!="Ordinateur")
@@ -112,6 +112,55 @@ def check_browser(browser,label,viewport,full=False):
     assert not errors,errors
     print("PASS",label,viewport,"grille",columns,"colonnes, photo carrée, photo manquante, FG, largeur, console",flush=True)
     ctx.close()
+def check_seller_profile(browser):
+    """Isolate signup and profile writes in a synthetic local API, no production requests."""
+    ctx=browser.new_context(viewport={"width":360,"height":800},service_workers="block",is_mobile=True,has_touch=True)
+    user={"id":A,"email":"qa_profile@login.comptaguinee.invalid","user_metadata":{}}
+    updates=[]
+    def mock(r):
+        u=urlparse(r.request.url)
+        if r.request.url.startswith(SITE+"/"): return r.continue_()
+        if u.hostname!=API: return r.abort()
+        h={"access-control-allow-origin":"*","access-control-allow-headers":"*","access-control-allow-methods":"*"}
+        def send(data,status=200): return r.fulfill(status=status,content_type="application/json",headers=h,body=json.dumps(data))
+        if r.request.method=="OPTIONS": return r.fulfill(status=204,headers=h)
+        if u.path=="/functions/v1/cg-register" and r.request.method=="POST":
+            assert r.request.post_data_json["username"]=="qa_profile"
+            return send({"recovery_code":"0123456789abcdef0123456789abcdef"},201)
+        if u.path=="/auth/v1/token" and r.request.method=="POST":
+            return send({"access_token":"synthetic","refresh_token":"synthetic","expires_in":3600,"user":user})
+        if u.path=="/auth/v1/user" and r.request.method=="PUT":
+            assert r.request.headers.get("authorization")=="Bearer synthetic"
+            data=r.request.post_data_json["data"];updates.append(data["madina_profile"]);user["user_metadata"].update(data)
+            return send(user)
+        if r.request.method!="GET": return send({"message":"Écriture non simulée"},403)
+        return send([])
+    ctx.route("**/*",mock)
+    p=ctx.new_page();p.set_default_timeout(12000);p.goto(SITE+"/",wait_until="domcontentloaded")
+    act(p,"marketPublish")
+    expect(p.locator("#f_display_name")).to_be_visible()
+    p.locator("#f_display_name").fill("Nimba Test");p.locator("#f_username").fill("qa_profile");p.locator("#f_password").fill("TestPassword123!")
+    p.locator("#modalForm button[type=submit]").click()
+    expect(p.locator(".recovery-code")).to_be_visible()
+    assert updates==[{"name":"Nimba Test","phone":"","city":"Conakry"}]
+    act(p,"recoveryDone")
+    expect(p.locator("#f_contact_phone")).to_be_visible()
+    assert not p.locator("#f_display_name").is_visible()
+    p.locator("#f_contact_phone").fill("620000000");p.locator("#f_contact_city").select_option("Labé")
+    p.locator("#modalForm button[type=submit]").click()
+    expect(p.locator("#f_title")).to_be_visible()
+    expect(p.locator(".seller-contact-preview")).to_contain_text("Nimba Test")
+    expect(p.locator("#f_public_phone")).to_have_value("224620000000")
+    expect(p.locator("#f_city")).to_have_value("Labé")
+    assert not p.locator("#f_seller_name").is_visible()
+    assert updates[-1]=={"name":"Nimba Test","phone":"224620000000","city":"Labé"}
+    assert p.locator(".publish-options").get_attribute("open") is None
+    p.evaluate("closeModal();publishForm()")
+    expect(p.locator("#f_title")).to_be_visible()
+    expect(p.locator(".seller-contact-preview")).to_contain_text("Nimba Test")
+    assert len(updates)==2
+    print("PASS création de compte, récupération simplifiée, profil vendeur sauvegardé et repris automatiquement",flush=True)
+    width(p);ctx.close()
 def check_gallery(browser, legacy=False):
     ctx=browser.new_context(viewport={"width":360,"height":800},service_workers="block",is_mobile=True,has_touch=True)
     records={};files={};failed=[False];posts=[0]
@@ -141,7 +190,7 @@ def check_gallery(browser, legacy=False):
                 if not legacy and not failed[0]:
                     failed[0]=True
                     return send({"message":"Simulated temporary network error"},503)
-                d=r.request.post_data_json;d.update(owner_id=A,created_at="2026-12-01T10:00:00Z",hidden=False)
+                d=r.request.post_data_json;assert d["seller_name"]=="Vendeur test" and d["public_phone"]=="224620000000";d.update(owner_id=A,created_at="2026-12-01T10:00:00Z",hidden=False)
                 if legacy: assert "image_paths" not in d and d["image_path"] in files
                 else: assert len(d["image_paths"])==8 and d["image_path"]==d["image_paths"][0] and len(set(d["image_paths"]))==8
                 records[d["id"]]=d
@@ -160,8 +209,10 @@ def check_gallery(browser, legacy=False):
     p.goto(SITE+"/",wait_until="domcontentloaded")
     p.wait_for_function("galleryAvailable === "+("false" if legacy else "true"))
     identity(p,A);p.evaluate("publishForm()")
-    p.locator("#f_title").fill("Article galerie test");p.locator("#f_price").fill("15000");p.locator("#f_seller_name").fill("Vendeur test");p.locator("#f_public_phone").fill("620000000")
-    p.locator("#f_district").fill("Madina")
+    p.locator("#f_title").fill("Article galerie test");p.locator("#f_price").fill("15000")
+    expect(p.locator("#f_seller_name")).to_have_value("Vendeur test");expect(p.locator("#f_public_phone")).to_have_value("224620000000")
+    assert not p.locator("#f_seller_name").is_visible() and not p.locator("#f_public_phone").is_visible()
+    p.locator(".publish-options summary").click();p.locator("#f_district").fill("Madina")
     inputs=[{"name":f"test{i}.webp","mimeType":"image/webp","buffer":IMG} for i in range(9)]
     if legacy:
         p.locator("#marketPhoto").set_input_files(inputs[:2])
@@ -338,8 +389,10 @@ try:
         browser=pw.chromium.launch(executable_path=exe,args=["--no-sandbox"])
         for label,w,h,full in [("Petit Android",320,700,False),("Android",360,800,False),("iPhone simulé Chromium",390,844,True),("Ordinateur",1280,900,False)]:
             check_browser(browser,label,{"width":w,"height":h},full)
+        check_seller_profile(browser)
         check_gallery(browser)
         check_gallery(browser, legacy=True)
         check_store_chat(browser)
         browser.close()
 finally: server.shutdown()
+

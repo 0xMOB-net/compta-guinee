@@ -1,5 +1,19 @@
--- V10 RC2. Additive migration; test before deployment. Retains the V9 cover field.
+-- V10. Additive migration. Retains the V9 cover field and takes a private pre-change snapshot.
 BEGIN;
+SET LOCAL lock_timeout='5s';
+LOCK TABLE public.cg_listings IN SHARE ROW EXCLUSIVE MODE;
+DO $$ BEGIN
+ IF EXISTS(SELECT 1 FROM public.cg_listings WHERE image_path IS NOT NULL AND (image_path !~ '^[0-9a-f-]{36}/[0-9a-f-]{36}\.jpg$' OR split_part(image_path,'/',1)<>owner_id::text)) THEN
+  RAISE EXCEPTION 'Des couvertures non conformes existent; migration interrompue.';
+ END IF;
+END $$;
+CREATE SCHEMA IF NOT EXISTS madina_release_backup;
+REVOKE ALL ON SCHEMA madina_release_backup FROM PUBLIC,anon,authenticated;
+CREATE TABLE IF NOT EXISTS madina_release_backup.gallery_v10_before (id uuid PRIMARY KEY, image_path text, updated_at timestamptz NOT NULL);
+ALTER TABLE madina_release_backup.gallery_v10_before ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE madina_release_backup.gallery_v10_before FROM PUBLIC,anon,authenticated;
+INSERT INTO madina_release_backup.gallery_v10_before(id,image_path,updated_at)
+SELECT id,image_path,updated_at FROM public.cg_listings ON CONFLICT(id) DO NOTHING;
 ALTER TABLE public.cg_listings ADD COLUMN IF NOT EXISTS image_paths text[] NOT NULL DEFAULT '{}';
 UPDATE public.cg_listings SET image_paths=ARRAY[image_path] WHERE image_path IS NOT NULL AND cardinality(image_paths)=0;
 CREATE OR REPLACE FUNCTION public.cg_listing_gallery_guard() RETURNS trigger
@@ -36,4 +50,12 @@ DROP TRIGGER IF EXISTS cg_listing_gallery_guard ON public.cg_listings;
 CREATE TRIGGER cg_listing_gallery_guard BEFORE INSERT OR UPDATE ON public.cg_listings
 FOR EACH ROW EXECUTE FUNCTION public.cg_listing_gallery_guard();
 GRANT INSERT(image_paths),UPDATE(image_paths) ON public.cg_listings TO authenticated;
+-- Fast shop pagination and price sorting under the public predicate.
+CREATE INDEX IF NOT EXISTS cg_listings_shop_public_v10 ON public.cg_listings(shop_id,created_at DESC,id DESC) WHERE status='published' AND NOT hidden;
+CREATE INDEX IF NOT EXISTS cg_listings_price_public_v10 ON public.cg_listings(price,created_at DESC,id DESC) WHERE status='published' AND NOT hidden;
+DO $$ BEGIN
+ IF EXISTS(SELECT 1 FROM public.cg_listings WHERE image_path IS DISTINCT FROM image_paths[1]) THEN
+  RAISE EXCEPTION 'Galerie incohérente: migration annulée';
+ END IF;
+END $$;
 COMMIT;

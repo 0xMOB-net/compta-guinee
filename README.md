@@ -1,4 +1,4 @@
-# Madina Marché — V10.0.1 (pilote public)
+# Madina Marché — V11.0.0 (pilote public)
 [Ouvrir l'application](https://0xmob-net.github.io/compta-guinee/)
 
 PWA en français et francs guinéens (FG), installable depuis le navigateur Android/iOS.
@@ -83,3 +83,9 @@ La V10 est préparée pour un lancement pilote public après validation de la CI
 - En cas d'incident, revenir au commit de l'ancienne interface sans supprimer la colonne galerie: compatibilité V9 maintenue. Les sauvegardes complètes hors projet et les tests physiques restent indispensables avant mise à l'échelle.
 
 **Compatibilité de lancement :** détection en lecture seule de la colonne facultative de galerie. Si elle est absente, le catalogue, les boutiques et les commandes fonctionnent sans migration, avec une seule photo lors de la publication. Les brouillons à plusieurs photos sont conservés sans envoi jusqu'à activation. Aucun changement de la base réelle n'est nécessaire pour ce pilote.
+
+## V11 — présentation du marché
+- Catalogue sans cadres, visuels carrés conservant les photos d’origine, prix en gras, survol avec aperçu de l’action « Voir l’annonce ».
+- Bannière compacte, catégories et navigation adaptées aux petits écrans. Animation neutralisée sur demande de mouvement réduit.
+- Aucun changement de schéma, aucun ajout d’annonces fictives, aucune modification des comptes ou de leurs données.
+- Version des assets et cache PWA mis à jour. Les tests isolés ne remplacent pas une validation physique sur les téléphones ni les tests d’intégration de la base.

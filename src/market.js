@@ -93,7 +93,26 @@ async function cgToken(){
     }).finally(()=>{if(cgRefresh?.promise===promise)cgRefresh=null});
   cgRefresh={owner,promise};return promise;
 }
-const rest=(table,params={},options={})=>cgFetch("/rest/v1/"+table+"?"+new URLSearchParams(params),options);
+// Read-only compatibility probe: a missing optional gallery column must never break the market.
+let galleryAvailable=null,galleryProbe=null;
+function ensureGallery(){
+ if(galleryAvailable!==null)return Promise.resolve(galleryAvailable);
+ if(!navigator.onLine)return Promise.resolve(false);
+ if(!galleryProbe){
+  galleryProbe=cgFetch("/rest/v1/cg_listings?select=image_paths&limit=1").then(()=>{galleryAvailable=true;return true}).catch(e=>{
+   if(e.status===400||e.status===404){galleryAvailable=false}
+   return false
+  }).finally(()=>{galleryProbe=null});
+ }
+ return galleryProbe;
+}
+async function rest(table,params={},options={}){
+ const owner=options.auth?loginId():null;
+ if(table==="cg_listings"&&String(params.select||"").split(",").includes("image_paths")&&!await ensureGallery())params={...params,select:params.select.split(",").filter(x=>x!=="image_paths").join(",")};
+ if(options.auth&&owner!==loginId())throw Error("Compte changé.");
+ return cgFetch("/rest/v1/"+table+"?"+new URLSearchParams(params),options)
+}
+
 function publicLink(id){return location.origin+location.pathname+"?annonce="+encodeURIComponent(id)}
 function photoUrl(path){return typeof path==="string"&&/^[0-9a-f-]{36}\/[0-9a-f-]{36}\.jpg$/.test(path)?CG_URL+"/storage/v1/object/public/cg-market-photos/"+path:""}
 function phoneNorm(s){const p=String(s||"").replace(/\D/g,"");const n=p.length===9?"224"+p:p.startsWith("00224")?p.slice(2):p;if(!/^224\d{9}$/.test(n))throw Error("Saisissez un numéro guinéen de 9 chiffres, avec ou sans +224.");return n}

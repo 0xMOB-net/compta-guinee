@@ -49,6 +49,8 @@ let v9DraftActive=false, v9DraftEdit=null,v9DraftStock=null;
 const v9PublishForm=publishForm;
 const galleryForms=new WeakMap();
 const MAX_PHOTOS=8;
+const photoLimit=()=>galleryAvailable===true?MAX_PHOTOS:1;
+const photoPayload=(paths,enabled)=>enabled?{image_path:paths[0]||null,image_paths:paths}:{image_path:paths[0]||null};
 function listingPhotos(r){
  const paths=Array.isArray(r?.image_paths)&&r.image_paths.length?r.image_paths:[r?.image_path];
  return [...new Set(paths.filter(p=>photoUrl(p)))].slice(0,MAX_PHOTOS);
@@ -69,9 +71,9 @@ function gallerySave(state){
 function renderGalleryEditor(state){
  if(!currentGallery(state))return;
  const root=state.form.querySelector(".gallery-editor"),grid=root.querySelector(".gallery-preview");
- const input=root.querySelector("#marketPhoto");input.disabled=state.busy||state.submitting||state.entries.length>=MAX_PHOTOS;
- root.querySelector(".gallery-count").textContent=state.entries.length+" / "+MAX_PHOTOS+" photos";
- root.querySelector(".gallery-hint").textContent=state.busy?"Préparation des photos…":"La première photo sera la couverture.";
+ const input=root.querySelector("#marketPhoto");input.disabled=state.busy||state.submitting||state.entries.length>=photoLimit();
+ root.querySelector(".gallery-count").textContent=state.entries.length+" / "+photoLimit()+" photos";
+ root.querySelector(".gallery-hint").textContent=state.busy?"Préparation des photos…":photoLimit()===1?"Une photo par annonce pour le moment.":"La première photo sera la couverture.";
  grid.innerHTML=state.entries.map((p,i)=>'<div class="gallery-preview-tile"><img alt="Photo '+(i+1)+'" src="'+esc(p.path?photoUrl(p.path):p.data)+'">'+(i===0?'<span class="gallery-cover-label">Couverture</span>':"")+'<div class="gallery-controls">'+(i>0?'<button type="button" data-gallery-cover="'+i+'" aria-label="Mettre la photo '+(i+1)+' en couverture" '+(state.busy||state.submitting?"disabled":"")+'>★</button>':"")+'<button type="button" data-gallery-remove="'+i+'" aria-label="Retirer la photo '+(i+1)+'" '+(state.busy||state.submitting?"disabled":"")+'>×</button></div></div>').join("");
  const submit=state.form.querySelector('button[type="submit"]');if(submit&&!state.submitting)submit.disabled=state.busy;
 }
@@ -100,13 +102,14 @@ publishForm=function(prefill={},edit=null){
  form.querySelector("#marketPhoto").addEventListener("change",async e=>{
   if(!currentGallery(state)||state.busy||state.submitting)return;
   const files=Array.from(e.target.files||[]);e.target.value="";
-  if(files.length>MAX_PHOTOS-state.entries.length){formError("Vous pouvez ajouter jusqu’à 8 photos. Sélectionnez moins de fichiers.");return}
+  if(files.length>photoLimit()-state.entries.length){formError("Vous pouvez ajouter "+photoLimit()+" photo"+(photoLimit()>1?"s":"")+". Sélectionnez moins de fichiers.");return}
   state.busy=true;renderGalleryEditor(state);formError("");
   try{
    for(const file of files){try{const data=await dataFromFile(file);if(!currentGallery(state))return;if(data)state.entries.push({id:uid(),data})}catch(err){if(!currentGallery(state))return;formError(err.message)}}
   }finally{state.busy=false;if(currentGallery(state)){renderGalleryEditor(state);gallerySave(state)}}
  });
  renderGalleryEditor(state);
+ if(navigator.onLine&&galleryAvailable===null)ensureGallery().then(()=>{if(currentGallery(state))renderGalleryEditor(state)});
 };
 let v9DraftTimer;
 document.addEventListener("input",e=>{
@@ -134,12 +137,13 @@ async function uploadGallery(entries,owner){
 async function submitV10Listing(payload,fd,edit){
  const state=galleryForms.get($("#modalForm")),owner=loginId();
  if(!currentGallery(state)||state.busy||state.submitting)throw Error("Patientez : préparation des photos.");
+ const gallery=await ensureGallery();if(!currentGallery(state))throw Error("Compte ou formulaire changé.");if(state.entries.length>(gallery?8:1))throw Error("La galerie complète n’est pas encore active. Conservez votre brouillon ou choisissez une seule photo.");
  clearTimeout(v9DraftTimer);state.submitting=true;renderGalleryEditor(state);
  try{
   if(edit){
    const paths=await uploadGallery(state.entries,owner);
    if(!currentGallery(state))throw Error("Compte ou formulaire changé.");
-   const result=await rest("cg_listings",{id:"eq."+edit.id,owner_id:"eq."+owner},{method:"PATCH",auth:true,body:{...payload,image_path:paths[0]||null,image_paths:paths},headers:{Prefer:"return=representation"}});
+   const result=await rest("cg_listings",{id:"eq."+edit.id,owner_id:"eq."+owner},{method:"PATCH",auth:true,body:{...payload,...photoPayload(paths,gallery)},headers:{Prefer:"return=representation"}});
    if(!result?.length)throw Error("Annonce non enregistrée.");
    if(!currentGallery(state))return;
    closeModal();toast("Annonce enregistrée.");navTo("marketAccount");await loadOwn();return;
@@ -161,9 +165,10 @@ async function sendV9Draft(owner=loginId(),interactive=false,form=null){
   const exists=await rest("cg_listings",{select:"id",id:"eq."+d.id,owner_id:"eq."+owner},{auth:true});
   if(owner!==loginId())return;
   if(!exists?.length){
-   const paths=await uploadGallery(draftPhotos(d),owner);
+   const gallery=await ensureGallery(),photos=draftPhotos(d);if(photos.length>(gallery?8:1))throw Error("Galerie complète non disponible. Votre brouillon est conservé.");
+   const paths=await uploadGallery(photos,owner);
    if(owner!==loginId())return;
-   const result=await rest("cg_listings",{},{method:"POST",auth:true,body:{...p,id:d.id,image_path:paths[0]||null,image_paths:paths},headers:{Prefer:"return=representation"}});
+   const result=await rest("cg_listings",{},{method:"POST",auth:true,body:{...p,id:d.id,...photoPayload(paths,gallery)},headers:{Prefer:"return=representation"}});
    if(!result?.length)throw Error("Annonce non enregistrée.");
   }
   if(owner===loginId()&&v9Draft()?.id===d.id){

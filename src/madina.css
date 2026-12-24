@@ -433,3 +433,67 @@ body.public-mode .market-favorite{border:0;box-shadow:0 2px 8px #11291b14}
  body.public-mode .market-picture{border-radius:11px}
  body.public-mode .market-card-info strong{font-size:clamp(15px,4.35vw,19px)}
 }
+
+/* V13 — Vitrine premium et mosaïque photographique.
+   Le marché reste léger : une seule image de couverture par carte, sans cadrage destructif.
+   Les règles de grille renforcée sont limitées au catalogue public ; le compte,
+   le stock et les autres écrans de gestion restent inchangés. */
+body.public-mode{--madina-surface:#faf7f1;--madina-line:#e9e2d7;--madina-ink:#28362c;--madina-muted:#70695e;background:#faf7f1}
+body.public-mode .topbar{background:#fffdf9;border-color:#e9e2d7;box-shadow:none}
+body.public-mode .madina-brand{color:#184936}
+body.public-mode .madina-desktop-nav button.active{background:#f1eee5;color:#204e3a}
+body.public-mode .madina-header-sell{background:#e8c48a;color:#2e3425;border-radius:12px}
+body.public-mode .madina-header-sell:hover{background:#deb576}
+body.public-mode .market-search-field,
+body.public-mode .market-refine select{background:#fffdf9;border-color:#e8e0d4;border-radius:14px}
+body.public-mode .market-search-field:focus-within{outline:2px solid #867756;outline-offset:1px}
+body.public-mode .madina-category-section{margin:11px 0 15px}
+body.public-mode .madina-section-heading h2{color:#4b4032;letter-spacing:-.25px;font-weight:700}
+body.public-mode .category-tile span{border-radius:16px}
+body.public-mode .category-tile.active span{background:#204f3b;outline-color:#204f3b}
+body.public-mode .category-tile b{color:#5d5a4f}
+body.public-mode .category-tile.active b{color:#184d38}
+body.public-mode .market-results-head{margin:9px 0 15px}
+body.public-mode .market-results-head h2{font-size:clamp(22px,2.4vw,30px);letter-spacing:-.85px;font-weight:760;color:#342e26}
+body.public-mode .market-result-actions .btn{background:#fffdf9;color:#504a40;border:1px solid #e8dfd3;border-radius:11px}
+body.public-mode .market-listings{align-items:start;gap:18px 17px}
+body.public-mode #marketResults .market-mosaic{--market-columns:4;--market-row-gap:18px;display:grid;grid-template-columns:repeat(var(--market-columns),minmax(0,1fr));align-items:start;gap:18px 17px}
+body.public-mode #marketResults .market-mosaic.mosaic-ready{grid-auto-rows:4px;row-gap:0}
+body.public-mode .market-card{display:flex;flex-direction:column;align-self:start;min-width:0;background:#fff;border:1px solid #eee6da;border-radius:18px;box-shadow:0 3px 12px #362c1510;overflow:hidden}
+body.public-mode .market-card:hover{box-shadow:0 5px 16px #362c1515;transform:none}
+body.public-mode .market-picture{width:100%;aspect-ratio:5/4;background:#f2eee8;border-radius:0;outline:0;isolation:isolate}
+body.public-mode #marketResults .market-mosaic>.market-card:nth-child(4n+1) .market-picture,
+body.public-mode #marketResults .market-mosaic>.market-card:nth-child(4n+4) .market-picture{aspect-ratio:4/5}
+body.public-mode .market-picture img{object-fit:contain;display:block;width:100%;height:100%;transform:none}
+body.public-mode .market-card:hover .market-picture img,body.public-mode .market-card:focus-within .market-picture img{transform:none}
+body.public-mode .market-placeholder,body.public-mode .market-image-placeholder{background:#eee9e0;color:#9b8d78}
+body.public-mode .listing-kind{top:10px;left:10px;border-radius:18px;padding:6px 9px;background:#fffdf8ec;color:#584b35;font-size:11px;font-weight:700}
+body.public-mode .market-favorite{top:9px;right:9px;background:#fffefa;color:#5a6252;border:1px solid #e9e2d6;box-shadow:0 2px 6px #372b2014}
+body.public-mode .market-favorite.selected{color:#a84942;background:#fff4ee}
+body.public-mode .market-card-info{background:#fff;flex:none;padding:12px 13px 15px;display:grid;grid-template-columns:minmax(0,1fr);gap:5px;align-content:start;text-align:left;width:100%}
+body.public-mode .market-card-info b{order:-1;min-height:0;font-size:15px;line-height:1.35;font-weight:650;color:#3d362c;overflow-wrap:anywhere}
+body.public-mode .market-card-info strong{font-size:21px;line-height:1.15;font-weight:830;letter-spacing:-.7px;color:#285740;overflow-wrap:anywhere}
+body.public-mode .market-card-info strong small{font-size:11px;color:#776c58;font-weight:600;letter-spacing:0}
+body.public-mode .market-card-info>span,body.public-mode .market-card-info>small{font-size:12px;font-weight:450;color:#70695e;overflow-wrap:anywhere}
+body.public-mode .market-card-info>span .icon{color:#927b54}
+body.public-mode .market-card>.verified-badge{align-self:flex-start;margin:0 12px 11px}
+body.public-mode .market-card-cta{inset:auto 10px 10px;background:#214c3bea;border-radius:9px}
+body.public-mode .market-picture:focus-visible,body.public-mode .market-card-info:focus-visible{outline:2px solid #9a6d32;outline-offset:-3px}
+body.public-mode .mobile-nav{background:#fffdf9;border-color:#e9e2d7}
+@media(min-width:1450px){body.public-mode #marketResults .market-mosaic{--market-columns:5}}
+@media(min-width:761px) and (max-width:1050px){body.public-mode #marketResults .market-mosaic{--market-columns:3}}
+@media(max-width:760px){
+ body.public-mode .main{padding:10px 12px calc(88px + env(safe-area-inset-bottom))}
+ body.public-mode .market-results-head h2{font-size:21px;letter-spacing:-.55px}
+ body.public-mode .market-results-head{margin:8px 0 12px}
+ body.public-mode #marketResults .market-mosaic{--market-columns:2;--market-row-gap:13px;gap:13px 10px}
+ body.public-mode #marketResults .market-mosaic.mosaic-ready{row-gap:0}
+ body.public-mode .market-card{border-radius:14px}
+ body.public-mode .market-card-info{padding:9px 10px 12px;gap:4px}
+ body.public-mode .market-card-info b{font-size:13px;line-height:1.3}
+ body.public-mode .market-card-info strong{font-size:clamp(15px,4.35vw,19px);letter-spacing:-.4px}
+ body.public-mode .market-card-info>span,body.public-mode .market-card-info>small{font-size:11px}
+ body.public-mode .market-favorite{top:6px;right:6px}
+ body.public-mode .listing-kind{top:7px;left:7px;font-size:10px;padding:5px 7px}
+ body.public-mode .market-card>.verified-badge{margin:0 9px 9px}
+}

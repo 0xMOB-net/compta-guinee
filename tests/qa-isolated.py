@@ -66,8 +66,19 @@ def check_browser(browser,label,viewport,full=False):
     expect(p.locator("#marketSearch")).to_have_count(1)
     assert p.locator(".market-card").count()==25
     width(p)
+    expect(p.locator("#marketResults .market-mosaic")).to_have_class(re.compile("mosaic-ready"),timeout=12000)
     card=p.locator(".market-picture").first.bounding_box()
+    wide=p.locator(".market-picture").nth(1).bounding_box()
     assert abs(card["width"]/card["height"]-0.8)<0.03,card
+    assert abs(wide["width"]/wide["height"]-1.25)<0.03,wide
+    # The source order remains stable and all card bounds are disjoint.
+    bounds=p.locator("#marketResults .market-card").evaluate_all("(els)=>els.map(e=>{const r=e.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom}})")
+    for i,a in enumerate(bounds):
+        if i: assert a["top"]>=bounds[i-1]["top"]-2,(i,a,bounds[i-1])
+        for b in bounds[i+1:]:
+            assert a["right"]<=b["left"]+1 or b["right"]<=a["left"]+1 or a["bottom"]<=b["top"]+1 or b["bottom"]<=a["top"]+1,(a,b)
+    # First two items are staggered and the next available column is filled.
+    assert bounds[2 if label!="Ordinateur" else 4]["top"]>bounds[0]["top"]
     expect(p.locator(".madina-banner")).to_have_count(0)
     expect(p.locator(".category-tile.cat-0")).to_contain_text("Alimentation")
     columns=p.locator(".market-listings").evaluate("el=>getComputedStyle(el).gridTemplateColumns.split(' ').length")
@@ -77,12 +88,17 @@ def check_browser(browser,label,viewport,full=False):
     expect(p.locator(".market-card").nth(1).locator('[aria-label="Photo indisponible"]')).to_be_visible()
     assert p.locator(".market-favorite").first.bounding_box()["width"]>=44
     assert p.locator(".market-favorite").first.bounding_box()["height"]>=44
-    assert p.locator(".market-card").first.evaluate("el=>getComputedStyle(el).borderTopWidth") == "0px"
+    assert p.locator(".market-card").first.evaluate("el=>getComputedStyle(el).borderTopWidth") == "1px"
     assert p.locator(".market-picture img").first.evaluate("el=>getComputedStyle(el).objectFit") == "contain"
     cta=p.locator(".market-card-cta").first
     assert cta.count()==1
     assert cta.get_attribute("aria-hidden")=="true"
     if label=="Ordinateur":
+        p.set_viewport_size({"width":390,"height":844})
+        p.wait_for_function("getComputedStyle(document.querySelector('#marketResults .market-mosaic')).gridTemplateColumns.split(' ').length===2")
+        width(p)
+        p.set_viewport_size(viewport)
+        p.wait_for_function("getComputedStyle(document.querySelector('#marketResults .market-mosaic')).gridTemplateColumns.split(' ').length>=3")
         p.locator(".market-picture").first.hover()
         expect(cta).to_have_css("opacity","1")
         p.locator("#marketSearch").hover()
@@ -112,7 +128,7 @@ def check_browser(browser,label,viewport,full=False):
         expect(p.locator('a[href="tel:+224620000000"]')).to_be_visible()
         print("PASS favoris invité/A/B, recherche par quartier sur 10 000 objets simulés, tri, fiche et contacts",flush=True)
     assert not errors,errors
-    print("PASS",label,viewport,"grille",columns,"colonnes, photo 4:5, photo manquante, FG, largeur, console",flush=True)
+    print("PASS",label,viewport,"grille",columns,"colonnes, mosaïque 4:5 et 5:4, cartes sans chevauchement, photo manquante, FG, largeur, console",flush=True)
     ctx.close()
 def check_seller_profile(browser):
     """Isolate signup and profile writes in a synthetic local API, no production requests."""

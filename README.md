@@ -1,4 +1,4 @@
-# Madina Marché — V10.0 RC3 (préproduction)
+# Madina Marché — V10.0 (pilote public)
 [Ouvrir l'application](https://0xmob-net.github.io/compta-guinee/)
 
 PWA en français et francs guinéens (FG), installable depuis le navigateur Android/iOS.
@@ -59,18 +59,25 @@ Avant ouverture commerciale : audit indépendant, vérification des contacts, mo
 - Flutter : conserver la même base et les mêmes règles d’accès lors du développement mobile.
 
 ## V10 — validation avant publication
-Cette version candidate ne doit pas être fusionnée dans main avant validation de la CI isolée, des tests sur une vraie base de test, d’une restauration des sauvegardes et des téléphones physiques. Voir tests/README.md. Les comptes existants restent inchangés ; RC2 ajoute une colonne de galerie, à appliquer exclusivement après validation. Les favoris précédemment sans propriétaire sont conservés dans le mode invité. Aucun paiement réel activé.
+La V10 est préparée pour un lancement pilote public après validation de la CI isolée et de la migration additive. Avant ouverture commerciale à grande échelle, tester aussi une vraie base de test, la restauration complète des sauvegardes et les téléphones physiques. Voir tests/README.md. Les comptes existants restent inchangés ; RC2 ajoute une colonne de galerie, à appliquer exclusivement après validation. Les favoris précédemment sans propriétaire sont conservés dans le mode invité. Aucun paiement réel activé.
 
-### V10 RC2 — test uniquement
+### Galerie V10
 - Galerie de 0 à 8 photos JPG compressées, couverture choisie, aperçu, retrait et navigation sur fiche produit.
-- Migration additive `backend/migration_v10_gallery.sql` nécessaire avant activation de RC2 ; conserve `image_path` utilisé en V9. Ne pas exécuter sur la production avant sauvegarde complète, tests isolés et validation.
+- Migration additive `backend/migration_v10_gallery.sql` nécessaire avant activation de RC2 ; conserve `image_path` utilisé en V9. Appliquer seulement après sauvegarde des champs affectés, tests isolés et contrôle des données préexistantes.
 - Brouillons par compte sur l'appareil (selon espace disponible), identifiants stables pour éviter les doubles créations après interruption. Photos publiques ; ne jamais publier de justificatifs.
 - Retirer une photo de la galerie retire sa référence, mais ne supprime pas automatiquement son objet public : nettoyage contrôlé des objets orphelins à prévoir après validation de la migration et confirmation des références. Les anciens clients restent compatibles avec la couverture.
 - Test navigateur isolé : API simulée et écriture strictement locale. Test SQL PostgreSQL éphémère : contraintes et politiques RLS. Aucun test ne modifie les comptes ou annonces de production.
 
-### V10 RC3 — boutiques et messagerie (préproduction)
+### V10 — boutiques et messagerie
 - Vitrine publique simplifiée, lien partageable `?boutique=ID`, catalogue indépendant (24 articles par page), recherche et tri dans la boutique. Pas de divulgation du stock, des coûts ni des ventes de la boutique.
 - Filtres individuels retirables, tri indépendant. Favoris cohérents depuis la vitrine.
 - Recherche et filtre de conversations non lues **parmi les conversations chargées**, réponses rapides modifiables avant envoi. Brouillons et identifiants de relance en mémoire vive uniquement : perdus à la fermeture/recharge, effacés au changement de compte, jamais conservés sur disque.
-- Le retrait d'une annonce conserve ses photos pour une éventuelle republication. Nettoyage serveur des objets orphelins encore à valider. La migration RC2 reste le seul changement de schéma nécessaire à RC3.
-- Test isolé navigateur : API simulée. Ne pas déployer sur la production tant que les tests réels Supabase, la restauration et les téléphones physiques ne sont pas validés.
+- Le retrait d'une annonce conserve ses photos pour une éventuelle republication. Nettoyage serveur des objets orphelins encore à valider. La migration galerie V10 reste le seul changement de schéma nécessaire.
+- Test isolé navigateur : API simulée. Les tests de bout en bout sur une base Supabase distincte, la restauration complète et les appareils physiques restent nécessaires avant une ouverture commerciale à grande échelle.
+
+### V10 — lancement pilote
+- Commandes avec total, filtres achats/ventes/en cours, étapes de remise et relance idempotente dans la session. Le paiement se fait hors application à la remise. Le vendeur et l'acheteur conviennent du lieu et des frais de livraison.
+- Mode économie de données masque les photos dans les cartes d'annonces. La fiche de détail reste accessible.
+- Migration additive: sauvegarde privée des champs de couverture et d'horodatage concernés, verrou court, contrôles et deux index publics. Aucun objet photo supprimé; surveiller les références orphelines.
+- Ne pas présenter la plateforme comme un intermédiaire de paiement ni comme un service de livraison garanti. Inscription par identifiant et mot de passe, pas de SMS actif. Aucune inscription d'enfants dans un espace scolaire.
+- En cas d'incident, revenir au commit de l'ancienne interface sans supprimer la colonne galerie: compatibilité V9 maintenue. Les sauvegardes complètes hors projet et les tests physiques restent indispensables avant mise à l'échelle.

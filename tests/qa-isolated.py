@@ -98,11 +98,98 @@ def check_browser(browser,label,viewport,full=False):
     assert not errors,errors
     print("PASS",label,viewport,"grille",columns,"colonnes, photo carrée, photo manquante, FG, largeur, console",flush=True)
     ctx.close()
+def check_gallery(browser):
+    ctx=browser.new_context(viewport={"width":360,"height":800},service_workers="block",is_mobile=True,has_touch=True)
+    records={};files={};failed=[False];posts=[0]
+    def mock(r):
+        u=urlparse(r.request.url)
+        if r.request.url.startswith(SITE+"/"): return r.continue_()
+        if u.hostname!=API: return r.abort()
+        h={"access-control-allow-origin":"*","access-control-allow-headers":"*","access-control-allow-methods":"*"}
+        def send(data,status=200): return r.fulfill(status=status,content_type="application/json",headers=h,body=json.dumps(data))
+        if r.request.method=="OPTIONS": return r.fulfill(status=204,headers=h)
+        method=r.request.method
+        if "/storage/v1/object/" in u.path:
+            if method=="POST":
+                path=u.path.split("cg-market-photos/")[1]
+                if not path.startswith(A+"/"): return send({"message":"Wrong owner"},403)
+                if path in files: return send({"message":"Duplicate"},409)
+                files[path]=r.request.post_data_buffer
+                return send({"Key":path})
+            if "/info/" in u.path:
+                path=u.path.split("cg-market-photos/")[1]
+                return send({"name":path},200) if path in files else send({},404)
+            return r.fulfill(status=200,headers=h,content_type="image/webp",body=IMG)
+        q=parse_qs(u.query)
+        if u.path.endswith("/cg_listings"):
+            if method=="POST":
+                posts[0]+=1
+                if not failed[0]:
+                    failed[0]=True
+                    return send({"message":"Simulated temporary network error"},503)
+                d=r.request.post_data_json;d.update(owner_id=A,created_at="2026-12-01T10:00:00Z",hidden=False)
+                assert len(d["image_paths"])==8 and d["image_path"]==d["image_paths"][0] and len(set(d["image_paths"]))==8
+                records[d["id"]]=d
+                return send([d],201)
+            if method=="PATCH":
+                key=q["id"][0][3:];records[key].update(r.request.post_data_json);return send([records[key]])
+            rows=list(records.values())
+            if q.get("id"): rows=[v for v in rows if v["id"]==q["id"][0][3:]]
+            if q.get("owner_id"): rows=[v for v in rows if v["owner_id"]==q["owner_id"][0][3:]]
+            return send(rows)
+        if method!="GET": return send({"message":"Écriture non simulée"},403)
+        return send([])
+    ctx.route("**/*",mock)
+    p=ctx.new_page();p.set_default_timeout(12000);errors=[];p.on("pageerror",lambda e: errors.append(str(e)))
+    p.goto(SITE+"/",wait_until="domcontentloaded")
+    identity(p,A);p.evaluate("publishForm()")
+    p.locator("#f_title").fill("Article galerie test");p.locator("#f_price").fill("15000");p.locator("#f_seller_name").fill("Vendeur test");p.locator("#f_public_phone").fill("620000000")
+    p.locator("#f_district").fill("Madina")
+    inputs=[{"name":f"test{i}.webp","mimeType":"image/webp","buffer":IMG} for i in range(9)]
+    p.locator("#marketPhoto").set_input_files(inputs)
+    expect(p.locator("#formError")).to_contain_text("8 photos")
+    p.locator("#marketPhoto").set_input_files(inputs[:8])
+    expect(p.locator(".gallery-preview-tile")).to_have_count(8,timeout=20000)
+    expect(p.locator(".gallery-hint")).to_contain_text("première photo")
+    width(p)
+    before=p.locator(".gallery-preview-tile img").nth(1).get_attribute("src")
+    p.locator("[data-gallery-cover='1']").click()
+    assert p.locator(".gallery-preview-tile img").first.get_attribute("src")==before
+    p.locator("[data-gallery-remove='7']").click();expect(p.locator(".gallery-preview-tile")).to_have_count(7)
+    p.locator("#marketPhoto").set_input_files(inputs[:1]);expect(p.locator(".gallery-preview-tile")).to_have_count(8)
+    expect(p.locator(".gallery-hint")).to_contain_text("première photo")
+    p.evaluate("closeModal();publishForm()")
+    expect(p.locator(".gallery-preview-tile")).to_have_count(8)
+    assert p.evaluate("v9Draft().photos.length")==8
+    p.locator("[name=publishConsent]").check();p.locator("#modalForm button[type=submit]").click()
+    expect(p.locator('[data-action="v9Resume"]')).to_be_visible(timeout=30000)
+    assert len(files)==8 and not records and posts[0]==1
+    # Retry uses the same eight storage IDs and creates a single listing.
+    p.evaluate("sendV9Draft()")
+    expect(p.locator(".own-listing")).to_have_count(1,timeout=30000)
+    assert len(files)==8 and len(records)==1 and posts[0]==2
+    key=next(iter(records));old=records[key]["image_paths"].copy()
+    p.evaluate("listingDetail("+json.dumps(key)+")")
+    expect(p.locator(".product-gallery-count")).to_have_text("1 / 8")
+    p.locator(".gallery-arrow.next").click();expect(p.locator(".product-gallery-count")).to_have_text("2 / 8")
+    p.locator('.product-gallery-thumbs [data-gallery-index="7"]').click();expect(p.locator(".product-gallery-count")).to_have_text("8 / 8")
+    width(p)
+    p.evaluate("closeModal();publishForm({},ownRows.find(r=>r.id==="+json.dumps(key)+"))")
+    expect(p.locator(".gallery-preview-tile")).to_have_count(8)
+    p.locator("[data-gallery-remove='0']").click();expect(p.locator(".gallery-preview-tile")).to_have_count(7)
+    p.locator("[name=publishConsent]").check();p.locator("#modalForm button[type=submit]").click()
+    expect(p.locator(".own-listing")).to_have_count(1,timeout=20000)
+    expect(p.locator("#modalForm")).to_have_count(0)
+    assert records[key]["image_path"]==old[1] and len(records[key]["image_paths"])==7
+    assert not errors,errors
+    print("PASS galerie : 9 refusées, 8 compressées, couverture, retrait, brouillon, relance idempotente, navigation des photos, édition",flush=True)
+    ctx.close()
 try:
     with sync_playwright() as pw:
         exe=os.getenv("QA_CHROMIUM") or None
         browser=pw.chromium.launch(executable_path=exe,args=["--no-sandbox"])
         for label,w,h,full in [("Petit Android",320,700,False),("Android",360,800,False),("iPhone simulé Chromium",390,844,True),("Ordinateur",1280,900,False)]:
             check_browser(browser,label,{"width":w,"height":h},full)
+        check_gallery(browser)
         browser.close()
 finally: server.shutdown()

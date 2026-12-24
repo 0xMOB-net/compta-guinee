@@ -78,7 +78,8 @@ function renderGalleryEditor(state){
  const submit=state.form.querySelector('button[type="submit"]');if(submit&&!state.submitting)submit.disabled=state.busy;
 }
 publishForm=function(prefill={},edit=null){
- if(!loginId()){requireAccount(()=>publishForm(prefill,edit));return}
+ if(!loginId()){marketPending=()=>publishForm(prefill,edit);authForm("signup");return}
+ if(!edit&&(!sellerProfile().name||!sellerProfile().phone)){listingContactForm(()=>publishForm(prefill,edit));return}
  if(v9Sending){toast("Publication en cours. Patientez un instant.",true);return}
  if(!edit&&v9Draft()?.queued){toast("Une publication attend déjà son envoi. Reprenez-la depuis votre compte.",true);return}
  v9DraftActive=!edit;v9DraftEdit=edit;v9DraftStock=prefill.stockId||null;
@@ -91,7 +92,7 @@ publishForm=function(prefill={},edit=null){
  const state={owner:loginId(),form,edit,entries:edit?listingPhotos(edit).map(path=>({path})):draftPhotos(draft),busy:false,submitting:false};
  galleryForms.set(form,state);
  input.parentElement.outerHTML='<div class="field full gallery-editor"><div class="gallery-editor-head"><label for="marketPhoto">Photos de l’annonce</label><span class="gallery-count"></span></div><div class="gallery-preview"></div><label class="gallery-upload" for="marketPhoto">＋ Ajouter des photos</label><input id="marketPhoto" name="photo" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" multiple><small class="gallery-hint"></small><small>Les photos seront compressées et publiques. Ne joignez aucun document privé.</small></div>';
- if(!edit)form.querySelector(".form-body")?.insertAdjacentHTML("afterbegin",'<div class="v9-draft-line"><span>Le brouillon est enregistré sur cet appareil.</span>'+btn("Nouveau brouillon","v9DraftClear","small")+'</div>');
+ if(!edit)form.querySelector(".form-body")?.insertAdjacentHTML("afterbegin",'<div class="v9-draft-line"><span>Brouillon enregistré automatiquement.</span>'+btn("Nouveau brouillon","v9DraftClear","small")+'</div>');
  form.addEventListener("click",e=>{
   const button=e.target.closest("[data-gallery-cover],[data-gallery-remove]");
   if(!button||!currentGallery(state)||state.busy||state.submitting)return;
@@ -278,3 +279,4 @@ document.addEventListener("error",e=>{
  const image=e.target;if(!image?.classList?.contains("product-gallery-image"))return;
  const fallback=document.createElement("div");fallback.className="product-gallery-unavailable";fallback.setAttribute("role","img");fallback.setAttribute("aria-label","Photo indisponible");fallback.textContent="Photo indisponible";image.replaceWith(fallback);
 },true);
+

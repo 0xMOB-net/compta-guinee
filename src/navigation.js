@@ -134,7 +134,7 @@ action = function(value) {
   if(typeof chatAction==="function"&&chatAction(value))return;
   if(typeof receiptV7Action==="function"&&receiptV7Action(value))return;
   if(typeof trainingAction==="function"&&trainingAction(value))return;
-  if(name==="marketPublish"&&!tab&&typeof trainingPublishChooser==="function"){trainingPublishChooser();return;}
+  if(name==="marketPublish"&&!tab){publishForm();return;}
   switch(name){
     case "syncNow":runSync({manual:true});return;
     case "syncConflict":syncConflictModal();return;
@@ -164,3 +164,4 @@ else if(deep&&UUID_RE.test(deep))listingDetail(deep);
 else if(shopDeep&&UUID_RE.test(shopDeep))shopView(shopDeep);
 syncStart();
 window.addEventListener("online",()=>{if(page==="market")loadMarket();if(page==="marketAccount"&&loginId())loadOwn();if(page==="trainings")loadTrainings();if(page==="trainingAccount"&&loginId())loadTrainingAccount();if(page==="messages"&&loginId()&&typeof chatRouteLoad==="function")chatRouteLoad()});
+

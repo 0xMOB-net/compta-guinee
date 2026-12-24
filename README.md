@@ -89,3 +89,14 @@ La V10 est préparée pour un lancement pilote public après validation de la CI
 - Bannière compacte, catégories et navigation adaptées aux petits écrans. Animation neutralisée sur demande de mouvement réduit.
 - Aucun changement de schéma, aucun ajout d’annonces fictives, aucune modification des comptes ou de leurs données.
 - Version des assets et cache PWA mis à jour. Les tests isolés ne remplacent pas une validation physique sur les téléphones ni les tests d’intégration de la base.
+
+
+## V12 — marché A+B et publication simplifiée
+
+- Nom demandé à l’inscription et conservé dans les métadonnées Auth modifiables par l’utilisateur (jamais utilisées pour les autorisations ou les badges).
+- Téléphone et ville à renseigner une seule fois dans « Mon profil public », ou lors de la première publication ; consentement de publication explicite à chaque annonce.
+- Anciens comptes : les données de contact restent inchangées tant que leur propriétaire ne complète pas son profil. Les annonces existantes conservent leurs coordonnées lors de l’édition.
+- Publication directe depuis le bouton Publier ; activités de formation accessibles dans leur espace. Photos, titre, prix, catégorie et description ; détails supplémentaires repliés.
+- Aucun SMS ni paiement ; code de secours conservé en une seule étape car il reste l’unique solution de récupération.
+- Accueil sans bannière publicitaire : recherche unique, catégories illustrées aux couleurs douces, alimentation en tête et photos de produits de format 4:5 sans recadrage.
+- Studio des trois designs : madina-design-preview.html, comparaison fictive séparée du catalogue.

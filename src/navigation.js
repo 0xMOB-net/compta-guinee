@@ -57,7 +57,7 @@ dashboard = function() {
 };
 const baseSettings = settingsPage;
 settingsPage = function() {
-  return baseSettings().replace(/Version pilote [\d.]+/,"Version 9.1.0")+syncPanel()+(loginId()?'<section class="panel">'+setting("download","Copies de conflit","Conservez ou exportez les versions écartées.",btn("Voir les copies","syncArchives","small"))+'</section>':"")+
+  return baseSettings().replace(/Version pilote [\d.]+/,"Version 10.0.1")+syncPanel()+(loginId()?'<section class="panel">'+setting("download","Copies de conflit","Conservez ou exportez les versions écartées.",btn("Voir les copies","syncArchives","small"))+'</section>':"")+
     '<section class="panel"><div class="panel-head"><h2>Espaces</h2></div>'+
     setting("market","Madina Marché","Recherchez des produits sur le marché public.",btn("Ouvrir","marketNav","small","market"))+
     setting("house","Mes logements","Loyers et gestion privée.",'<button class="btn small" data-nav="rentals">Ouvrir</button>')+
@@ -158,7 +158,9 @@ render();
 loadMarket();
 if(loginId()){loadOwn(false);if(typeof sendV9Draft==="function")sendV9Draft();}
 const trainingDeep=new URLSearchParams(location.search).get("formation");
+const shopDeep=new URLSearchParams(location.search).get("boutique");
 if(trainingDeep&&UUID_RE.test(trainingDeep)){navTo("trainings");trainingDetail(trainingDeep)}
 else if(deep&&UUID_RE.test(deep))listingDetail(deep);
+else if(shopDeep&&UUID_RE.test(shopDeep))shopView(shopDeep);
 syncStart();
 window.addEventListener("online",()=>{if(page==="market")loadMarket();if(page==="marketAccount"&&loginId())loadOwn();if(page==="trainings")loadTrainings();if(page==="trainingAccount"&&loginId())loadTrainingAccount();if(page==="messages"&&loginId()&&typeof chatRouteLoad==="function")chatRouteLoad()});

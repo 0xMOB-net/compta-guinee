@@ -57,7 +57,7 @@ assert.ok(run('marketBody().includes("madina-banner")'));
 assert.ok(run('marketBody().includes("Les bons plans")'));
 assert.equal(run('marketBody().match(/id="marketSearch"/g).length'),1);
 assert.ok(run('listingTile(SAMPLE[0])').includes("190"));
-assert.ok(run('listingTile(SAMPLE[0])').includes("GNF"));
+assert.ok(run('listingTile(SAMPLE[0])').includes(" FG"));
 assert.equal(run('marketHomeBanner().match(/<button/g).length'),1);
 assert.ok(!run('marketBody()').includes('Toutes les boutiques'));
 assert.ok(run('marketBody()').includes('data-action="marketSort"'));
@@ -96,11 +96,13 @@ assert.equal(run('canonicalJSON({a:1,b:[2,3]})===canonicalJSON({b:[2,3],a:1})'),
 assert.equal(run('marketBody().match(/id="marketSearch"/g).length'),1);
 assert.ok(!run('marketBody()').includes('market-tabs'));
 assert.ok(run('marketBody()').includes('marketFilters'));
-assert.equal(run('marketSearchFilter("riz")'), '(title.ilike."%riz%",description.ilike."%riz%",district.ilike."%riz%")');
+assert.equal(run('marketSearchFilter("riz")'), '(title.ilike."%riz%",description.ilike."%riz%",district.ilike."%riz%",city.ilike."%riz%",category.ilike."%riz%",seller_name.ilike."%riz%")');
 assert.equal(run('marketOrder()'),"created_at.desc,id.desc");
 run('marketSort="cheap";marketMin="100";marketMax="500"');
 assert.equal(run('marketOrder()'),"price.asc,created_at.desc,id.desc");
-assert.equal(run('marketFilterCount()'),3);
+assert.equal(run('marketFilterCount()'),1);
+assert.ok(run('marketActiveFilters()').includes("marketRemove:price"));
+assert.ok(run('marketActiveFilters()').includes("marketRemove:sort"));
 run('resetMarketFilters()');
 assert.equal(run('marketFilterCount()'),0);
 console.log("PASS : recherche unique, comparaison des versions et conflits de synchronisation.");
@@ -167,3 +169,18 @@ if(process.env.QA_PDF)fs.writeFileSync(process.env.QA_PDF,pdf);
 if(process.env.QA_HTML_DIR){run('chatSelected={id:"33333333-3333-4333-8333-333333333333",listing_id:"44444444-4444-4444-8444-444444444444",buyer_id:loginId(),seller_name:"Boutique test",listing_title:"Riz"};page="messages";render()');fs.writeFileSync(require("node:path").join(process.env.QA_HTML_DIR,"chat-thread.html"),nodes["#app"].innerHTML)}
 console.log("PASS : marché prioritaire, messagerie échappée, vidage compte, reçu PDF et conditionnement.");
 
+
+// V10 regression: legacy favorites remain guest-owned; account switches cannot expose previous favorites or admin data.
+ctx.sessionStorage={getItem:k=>storage.get("session:"+k)||null,setItem:(k,v)=>storage.set("session:"+k,v),removeItem:k=>storage.delete("session:"+k)};
+const A="11111111-1111-4111-8111-111111111111",B="22222222-2222-4222-8222-222222222222",L="44444444-4444-4444-8444-444444444444";
+const login=(id)=>run(`sessionSet(${id?JSON.stringify({access_token:"test-only",user:{id},expires_at:9999999999}):"null"},false)`);
+login(null);run(`localStorage.setItem("cg.market.favorites",JSON.stringify(["invalid","${L}","${L}"])) ;marketFav=readFavorites()`);
+assert.deepEqual(JSON.parse(run("JSON.stringify(marketFav)")),[L]);
+login(A);assert.equal(run("marketFav.length"),0);
+run(`marketFav=["${L}"];saveFavorites();marketAdmin=true;orderRows=[{id:"private"}];adminReports=[{note:"private"}]`);
+login(B);assert.equal(run("marketFav.length"),0);assert.equal(run("marketAdmin"),false);assert.equal(run("orderRows.length"),0);assert.equal(run("adminReports.length"),0);
+login(A);assert.equal(run("marketFav[0]"),L);login(null);assert.equal(run("marketFav[0]"),L);
+run(`localStorage.setItem(V9_CACHE,JSON.stringify({saved:Date.now(),rows:[{id:"expired",status:"published",hidden:false,cachedAt:Date.now()-2*86400000},{id:"private",status:"archived",hidden:false},{id:"fresh",status:"published",hidden:false}],shops:[]}))`);
+assert.deepEqual(JSON.parse(run("JSON.stringify(readPublicCache().rows.map(x=>x.id))")),["fresh"]);
+assert.ok(run('authForm.toString()').includes('name="remember">'));
+console.log("PASS : favoris séparés, données de session vidées, cache public expiré et connexion persistante facultative.");

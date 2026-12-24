@@ -2,6 +2,9 @@
 Archive test listing in finally; administrator removes printed synthetic IDs.
 No customer data or secrets are printed. Run only on an authorized instance.
 """
+from qa_guard import staging_only
+QA_SITE = staging_only()
+
 import json, re, secrets, urllib.request, urllib.parse, urllib.error, sys
 from pathlib import Path
 base,key=re.findall(r'"([^"]+)"',(Path(__file__).resolve().parents[1]/'src/config.js').read_text())[1:3]

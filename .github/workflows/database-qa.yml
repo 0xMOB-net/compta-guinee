@@ -1,0 +1,47 @@
+name: Contrôle PostgreSQL isolé
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - backend/**
+      - tests/qa-db-*.sql
+      - .github/workflows/database-qa.yml
+permissions:
+  contents: read
+jobs:
+  sql:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: local-test-only
+          POSTGRES_DB: madina_qa
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d madina_qa"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: local-test-only
+      PGDATABASE: madina_qa
+    steps:
+      - uses: actions/checkout@v4
+      - name: Installer le client PostgreSQL
+        run: command -v psql || (sudo apt-get update && sudo apt-get install -y postgresql-client)
+      - name: Instancier le schéma sous PostgreSQL éphémère
+        run: |
+          psql -v ON_ERROR_STOP=1 -f tests/qa-db-bootstrap.sql
+          for f in schema.sql hardening-v4.1.sql training-v6.sql chat-v7.sql migration_v9.sql migration_v10_gallery.sql; do
+            psql -v ON_ERROR_STOP=1 -f "backend/$f"
+          done
+      - name: Permissions et recherche sur données fictives
+        run: psql -v ON_ERROR_STOP=1 -f tests/qa-db-rls.sql
+      - name: Galerie, compatibilité V9 et permissions
+        run: psql -v ON_ERROR_STOP=1 -f tests/qa-db-gallery.sql

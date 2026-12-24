@@ -1,4 +1,4 @@
-# Madina Marché — V9.0 (pilote)
+# Madina Marché — V10.0.1 (pilote public)
 [Ouvrir l'application](https://0xmob-net.github.io/compta-guinee/)
 
 PWA en français et francs guinéens (FG), installable depuis le navigateur Android/iOS.
@@ -37,12 +37,12 @@ Les anciens fichiers V4.1 présents à la racine du dépôt ne sont plus chargé
 
     python3 -m http.server 8080
 
-Ouvrir http://localhost:8080. Ne pas utiliser file:// pour le service worker. Les annonces communiquent avec le Supabase pilote réel : ne publier que des annonces réelles ou clairement techniques à retirer.
+Ouvrir http://localhost:8080. Ne pas utiliser file:// pour le service worker. Attention : le fichier de configuration d'origine pointe vers le Supabase pilote. Ne pas utiliser cette version pour faire des tests d'écriture sur ce projet. Le contrôle automatisé isolé intercepte toutes les requêtes distantes.
 
     node tests/check-model.cjs
     python3 tests/check-html.py
 
-Le test mobile live utilise Playwright (tests/qa-mobile.py) dans GitHub Actions sur Ubuntu 24.04. Il crée un unique compte fictif et retire ses annonces. Nettoyer le compte technique après le test.
+L'ancien test mobile live utilisait Playwright (tests/qa-mobile.py) dans GitHub Actions sur Ubuntu 24.04. Il crée un unique compte fictif et retire ses annonces. Nettoyer le compte technique après le test.
 
 ## Données, sécurité et limites
 Les comptes existants utilisent un identifiant, un mot de passe de 12 caractères minimum et un code de secours. Les contacts vendeurs peuvent recevoir un badge après contrôle manuel par un administrateur. L’authentification SMS n’est pas encore active : elle nécessite un prestataire SMS, une configuration Auth et une stratégie de rattachement des comptes existants. Les écritures Supabase sont protégées par RLS ; ne jamais publier une clé service_role. Les photos et annonces publiques sont visibles de tous.
@@ -57,3 +57,29 @@ Avant ouverture commerciale : audit indépendant, vérification des contacts, mo
 - Vitrines et annonces sponsorisées : règles de modération, tarifs, activation après test.
 - Écoles : module séparé avec accès par établissement, rôle du personnel, gestion des consentements et protection renforcée des données des mineurs. Ne pas utiliser les comptes du marché public pour exposer des dossiers scolaires.
 - Flutter : conserver la même base et les mêmes règles d’accès lors du développement mobile.
+
+## V10 — validation avant publication
+La V10 est préparée pour un lancement pilote public après validation de la CI isolée et de la migration additive. Avant ouverture commerciale à grande échelle, tester aussi une vraie base de test, la restauration complète des sauvegardes et les téléphones physiques. Voir tests/README.md. Les comptes existants restent inchangés ; RC2 ajoute une colonne de galerie, à appliquer exclusivement après validation. Les favoris précédemment sans propriétaire sont conservés dans le mode invité. Aucun paiement réel activé.
+
+### Galerie V10
+- Galerie de 0 à 8 photos JPG compressées, couverture choisie, aperçu, retrait et navigation sur fiche produit.
+- Migration additive `backend/migration_v10_gallery.sql` nécessaire avant activation de RC2 ; conserve `image_path` utilisé en V9. Appliquer seulement après sauvegarde des champs affectés, tests isolés et contrôle des données préexistantes.
+- Brouillons par compte sur l'appareil (selon espace disponible), identifiants stables pour éviter les doubles créations après interruption. Photos publiques ; ne jamais publier de justificatifs.
+- Retirer une photo de la galerie retire sa référence, mais ne supprime pas automatiquement son objet public : nettoyage contrôlé des objets orphelins à prévoir après validation de la migration et confirmation des références. Les anciens clients restent compatibles avec la couverture.
+- Test navigateur isolé : API simulée et écriture strictement locale. Test SQL PostgreSQL éphémère : contraintes et politiques RLS. Aucun test ne modifie les comptes ou annonces de production.
+
+### V10 — boutiques et messagerie
+- Vitrine publique simplifiée, lien partageable `?boutique=ID`, catalogue indépendant (24 articles par page), recherche et tri dans la boutique. Pas de divulgation du stock, des coûts ni des ventes de la boutique.
+- Filtres individuels retirables, tri indépendant. Favoris cohérents depuis la vitrine.
+- Recherche et filtre de conversations non lues **parmi les conversations chargées**, réponses rapides modifiables avant envoi. Brouillons et identifiants de relance en mémoire vive uniquement : perdus à la fermeture/recharge, effacés au changement de compte, jamais conservés sur disque.
+- Le retrait d'une annonce conserve ses photos pour une éventuelle republication. Nettoyage serveur des objets orphelins encore à valider. La migration galerie V10 reste le seul changement de schéma nécessaire.
+- Test isolé navigateur : API simulée. Les tests de bout en bout sur une base Supabase distincte, la restauration complète et les appareils physiques restent nécessaires avant une ouverture commerciale à grande échelle.
+
+### V10 — lancement pilote
+- Commandes avec total, filtres achats/ventes/en cours, étapes de remise et relance idempotente dans la session. Le paiement se fait hors application à la remise. Le vendeur et l'acheteur conviennent du lieu et des frais de livraison.
+- Mode économie de données masque les photos dans les cartes d'annonces. La fiche de détail reste accessible.
+- Migration additive: sauvegarde privée des champs de couverture et d'horodatage concernés, verrou court, contrôles et deux index publics. Aucun objet photo supprimé; surveiller les références orphelines.
+- Ne pas présenter la plateforme comme un intermédiaire de paiement ni comme un service de livraison garanti. Inscription par identifiant et mot de passe, pas de SMS actif. Aucune inscription d'enfants dans un espace scolaire.
+- En cas d'incident, revenir au commit de l'ancienne interface sans supprimer la colonne galerie: compatibilité V9 maintenue. Les sauvegardes complètes hors projet et les tests physiques restent indispensables avant mise à l'échelle.
+
+**Compatibilité de lancement :** détection en lecture seule de la colonne facultative de galerie. Si elle est absente, le catalogue, les boutiques et les commandes fonctionnent sans migration, avec une seule photo lors de la publication. Les brouillons à plusieurs photos sont conservés sans envoi jusqu'à activation. Aucun changement de la base réelle n'est nécessaire pour ce pilote.

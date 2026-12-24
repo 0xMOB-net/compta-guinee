@@ -1,4 +1,4 @@
-# Madina Marché — V10.0 RC2 (préproduction)
+# Madina Marché — V10.0 RC3 (préproduction)
 [Ouvrir l'application](https://0xmob-net.github.io/compta-guinee/)
 
 PWA en français et francs guinéens (FG), installable depuis le navigateur Android/iOS.
@@ -67,3 +67,10 @@ Cette version candidate ne doit pas être fusionnée dans main avant validation 
 - Brouillons par compte sur l'appareil (selon espace disponible), identifiants stables pour éviter les doubles créations après interruption. Photos publiques ; ne jamais publier de justificatifs.
 - Retirer une photo de la galerie retire sa référence, mais ne supprime pas automatiquement son objet public : nettoyage contrôlé des objets orphelins à prévoir après validation de la migration et confirmation des références. Les anciens clients restent compatibles avec la couverture.
 - Test navigateur isolé : API simulée et écriture strictement locale. Test SQL PostgreSQL éphémère : contraintes et politiques RLS. Aucun test ne modifie les comptes ou annonces de production.
+
+### V10 RC3 — boutiques et messagerie (préproduction)
+- Vitrine publique simplifiée, lien partageable `?boutique=ID`, catalogue indépendant (24 articles par page), recherche et tri dans la boutique. Pas de divulgation du stock, des coûts ni des ventes de la boutique.
+- Filtres individuels retirables, tri indépendant. Favoris cohérents depuis la vitrine.
+- Recherche et filtre de conversations non lues **parmi les conversations chargées**, réponses rapides modifiables avant envoi. Brouillons et identifiants de relance en mémoire vive uniquement : perdus à la fermeture/recharge, effacés au changement de compte, jamais conservés sur disque.
+- Le retrait d'une annonce conserve ses photos pour une éventuelle republication. Nettoyage serveur des objets orphelins encore à valider. La migration RC2 reste le seul changement de schéma nécessaire à RC3.
+- Test isolé navigateur : API simulée. Ne pas déployer sur la production tant que les tests réels Supabase, la restauration et les téléphones physiques ne sont pas validés.

@@ -71,10 +71,24 @@ def check_browser(browser,label,viewport,full=False):
     columns=p.locator(".market-listings").evaluate("el=>getComputedStyle(el).gridTemplateColumns.split(' ').length")
     if label!="Ordinateur": assert columns==2,(label,columns)
     else: assert columns>=3,columns
-    assert " FG" in p.locator(".market-card-info strong").first.inner_text()
+    assert " GNF" in p.locator(".market-card-info strong").first.inner_text()
     expect(p.locator(".market-card").nth(1).locator('[aria-label="Photo indisponible"]')).to_be_visible()
     assert p.locator(".market-favorite").first.bounding_box()["width"]>=44
     assert p.locator(".market-favorite").first.bounding_box()["height"]>=44
+    assert p.locator(".market-card").first.evaluate("el=>getComputedStyle(el).borderTopWidth") == "0px"
+    assert p.locator(".market-picture img").first.evaluate("el=>getComputedStyle(el).objectFit") == "contain"
+    cta=p.locator(".market-card-cta").first
+    assert cta.count()==1
+    assert cta.get_attribute("aria-hidden")=="true"
+    if label=="Ordinateur":
+        p.locator(".market-picture").first.hover()
+        expect(cta).to_have_css("opacity","1")
+        p.locator("#marketSearch").hover()
+        expect(cta).to_have_css("opacity","0")
+        p.locator(".market-picture").first.focus()
+        expect(cta).to_have_css("opacity","1")
+    else:
+        expect(cta).to_have_css("opacity","0")
     if full:
         first=DATA[0]["id"]
         # Guest and A/B favorites remain separate; no real authentication request.

@@ -58,6 +58,10 @@ assert.ok(run('marketBody().includes("Alimentation")'));
 assert.equal(run('marketBody().match(/id="marketSearch"/g).length'),1);
 assert.ok(run('listingTile(SAMPLE[0])').includes("190"));
 assert.ok(run('listingTile(SAMPLE[0])').includes(" GNF"));
+assert.equal(run('JSON.stringify(mosaicPositions([100,60,80,40],2))'),JSON.stringify([{column:1,start:1,span:25},{column:2,start:1,span:15},{column:2,start:19,span:20},{column:1,start:29,span:10}]));
+assert.ok(run('marketResults([SAMPLE[0],SAMPLE[1]])').includes("market-mosaic"));
+assert.ok(!run('listingTile(SAMPLE[0])').includes('class="listing-kind"'));
+assert.ok(run('listingTile(SAMPLE[1])').includes('Location'));
 assert.ok(run('listingTile(SAMPLE[0])').includes('class="market-card-cta" aria-hidden="true"'));;
 
 assert.ok(!run('marketBody()').includes('Toutes les boutiques'));

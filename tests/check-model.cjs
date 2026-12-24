@@ -52,14 +52,14 @@ run(fs.readFileSync(src("chat.js"),"utf8"));
 run(fs.readFileSync(src("receipts.js"),"utf8"));
 assert.equal(run('phoneNorm("620 00 00 00")'),"224620000000");
 assert.throws(()=>run('phoneNorm("123")'),/numéro guinéen/);
-assert.ok(run('marketBody()').includes("Achetez et vendez partout en Guinée"));
-assert.ok(run('marketBody().includes("madina-banner")'));
-assert.ok(run('marketBody().includes("Les bons plans")'));
+assert.ok(run('marketBody()').includes("Annonces récentes"));
+assert.ok(!run('marketBody().includes("madina-banner")'));
+assert.ok(run('marketBody().includes("Alimentation")'));
 assert.equal(run('marketBody().match(/id="marketSearch"/g).length'),1);
 assert.ok(run('listingTile(SAMPLE[0])').includes("190"));
 assert.ok(run('listingTile(SAMPLE[0])').includes(" GNF"));
 assert.ok(run('listingTile(SAMPLE[0])').includes('class="market-card-cta" aria-hidden="true"'));;
-assert.equal(run('marketHomeBanner().match(/<button/g).length'),1);
+
 assert.ok(!run('marketBody()').includes('Toutes les boutiques'));
 assert.ok(run('marketBody()').includes('data-action="marketSort"'));
 assert.ok(run('listingTile({...SAMPLE[0],title:"<img onerror=alert(1)>"})').includes("&lt;img"));

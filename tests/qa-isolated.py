@@ -67,7 +67,9 @@ def check_browser(browser,label,viewport,full=False):
     assert p.locator(".market-card").count()==25
     width(p)
     card=p.locator(".market-picture").first.bounding_box()
-    assert abs(card["width"]-card["height"])<=2,card
+    assert abs(card["width"]/card["height"]-0.8)<0.03,card
+    expect(p.locator(".madina-banner")).to_have_count(0)
+    expect(p.locator(".category-tile.cat-0")).to_contain_text("Alimentation")
     columns=p.locator(".market-listings").evaluate("el=>getComputedStyle(el).gridTemplateColumns.split(' ').length")
     if label!="Ordinateur": assert columns==2,(label,columns)
     else: assert columns>=3,columns
@@ -110,7 +112,7 @@ def check_browser(browser,label,viewport,full=False):
         expect(p.locator('a[href="tel:+224620000000"]')).to_be_visible()
         print("PASS favoris invité/A/B, recherche par quartier sur 10 000 objets simulés, tri, fiche et contacts",flush=True)
     assert not errors,errors
-    print("PASS",label,viewport,"grille",columns,"colonnes, photo carrée, photo manquante, FG, largeur, console",flush=True)
+    print("PASS",label,viewport,"grille",columns,"colonnes, photo 4:5, photo manquante, FG, largeur, console",flush=True)
     ctx.close()
 def check_seller_profile(browser):
     """Isolate signup and profile writes in a synthetic local API, no production requests."""

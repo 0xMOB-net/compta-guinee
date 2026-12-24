@@ -33,7 +33,7 @@ marketBody=function(){
   return html.includes('<h2>Catégories</h2>')?html.replace('<h2>Catégories</h2>','<h2>Catégories</h2>'+dataButton):html.replace('<div class="market-results-head">','<div class="market-utility">'+dataButton+'</div><div class="market-results-head">');
 };
 const v9Detail=listingDetail;
-listingDetail=async function(id,sample=false){await v9Detail(id,sample);const listing=marketRows.concat(ownRows).find(x=>x.id===id);const target=$(".listing-detail");if(!target||!listing||sample)return;if(navigator.onLine&&!offlineMarket)await refreshVerification([listing]);if(!target.isConnected)return;if(verified(listing)){const block=target.querySelector(".seller-block small");if(block)block.innerHTML=verifiedBadge(listing)}if(offlineMarket||!navigator.onLine){target.insertAdjacentHTML("afterbegin",'<div class="notice warn">Annonce enregistrée hors connexion. Vérifiez la disponibilité au retour du réseau.</div>');return}if(listing.kind==="vente"&&listing.category!=="Immobilier"&&Number(listing.price)>0&&listing.owner_id!==loginId())target.querySelector(".contact-grid")?.insertAdjacentHTML("beforebegin",'<div class="v9-order-cta">'+btn("Commander","v9Order:"+id,"primary","cart")+'<small>Paiement à la remise. Frais de livraison à convenir avec le vendeur.</small></div>');if(listing.owner_id)target.insertAdjacentHTML("beforeend",'<div class="inline-actions">'+btn("Avis du vendeur","v9Reviews:"+listing.owner_id,"small","star")+'</div>')};
+listingDetail=async function(id,sample=false){await v9Detail(id,sample);const listing=marketRows.concat(ownRows).find(x=>x.id===id);const target=$(".listing-detail");if(!target||target.dataset.listingId!==id||!listing||sample)return;target.closest(".modal")?.classList.add("product-page");if(navigator.onLine&&!offlineMarket)await refreshVerification([listing]);if(!target.isConnected)return;if(verified(listing)){const block=target.querySelector(".seller-block small");if(block)block.innerHTML=verifiedBadge(listing)}if(offlineMarket||!navigator.onLine){target.insertAdjacentHTML("afterbegin",'<div class="notice warn">Annonce enregistrée hors connexion. Vérifiez la disponibilité au retour du réseau.</div>');return}if(listing.kind==="vente"&&listing.category!=="Immobilier"&&Number(listing.price)>0&&listing.owner_id!==loginId())target.querySelector(".contact-grid")?.insertAdjacentHTML("beforebegin",'<div class="v9-order-cta">'+btn("Commander","v9Order:"+id,"primary","cart")+'<small>Paiement à la remise. Frais de livraison à convenir avec le vendeur.</small></div>');if(listing.owner_id)target.insertAdjacentHTML("beforeend",'<div class="inline-actions">'+btn("Avis du vendeur","v9Reviews:"+listing.owner_id,"small","star")+'</div>')};
 const v9LoadOwn=loadOwn;
 loadOwn=async function(draw=true){await v9LoadOwn(false);const owner=loginId();if(!owner){myChecks=[];marketAdmin=false;v9AccountOwner="";if(draw&&page==="marketAccount")render();return}if(v9AccountOwner!==owner){myChecks=[];marketAdmin=false;v9AccountOwner=owner}if(navigator.onLine){try{const [checks,admin]=await Promise.all([rest("cg_seller_checks",{select:"id,owner_id,public_phone,status,created_at",owner_id:"eq."+owner,order:"created_at.desc",limit:"10"},{auth:true}),rest("cg_market_admins",{select:"user_id",user_id:"eq."+owner},{auth:true})]);if(loginId()===owner){myChecks=checks||[];marketAdmin=!!admin?.length;for(const c of myChecks.filter(x=>x.status==="approved"))verificationMap.add(verificationKey(c))}}catch{}}if(draw&&page==="marketAccount")render()};
 function clearMarketPlusAccount(){
@@ -46,17 +46,132 @@ function saveV9Draft(data){try{localStorage.setItem(v9DraftKey(),JSON.stringify(
 function clearV9Draft(){try{localStorage.removeItem(v9DraftKey())}catch{}}
 let v9DraftActive=false, v9DraftEdit=null,v9DraftStock=null;
 const v9PublishForm=publishForm;
-publishForm=function(prefill={},edit=null){if(!loginId()){requireAccount(()=>publishForm(prefill,edit));return}v9DraftActive=!edit;v9DraftEdit=edit;v9DraftStock=prefill.stockId||null;const hasPrefill=Object.keys(prefill).length>0;if(!edit&&hasPrefill&&v9Draft()){if(!confirm("Remplacer le brouillon actuel par une nouvelle annonce ?"))return;clearV9Draft()}const draft=!edit&&!hasPrefill?v9Draft():null;const data=draft?.payload||prefill;v9PublishForm({...data,fromStock:data.fromStock||draft?.stockId},edit);const form=$("#modalForm");if(!form||edit)return;if(draft?.stockId)v9DraftStock=draft.stockId;if(draft){const consent=form.querySelector('input[name=publishConsent]');if(consent)consent.checked=false;const photo=form.querySelector('#marketPhoto');if(photo&&draft.photo)photo.insertAdjacentHTML('afterend','<small>Photo conservée dans le brouillon. Choisissez une autre photo pour la remplacer.</small>')}form.querySelector('.form-body')?.insertAdjacentHTML("afterbegin",'<div class="v9-draft-line"><span>Le brouillon est enregistré sur cet appareil.</span>'+btn("Nouveau brouillon","v9DraftClear","small")+'</div>');};
+const galleryForms=new WeakMap();
+const MAX_PHOTOS=8;
+function listingPhotos(r){
+ const paths=Array.isArray(r?.image_paths)&&r.image_paths.length?r.image_paths:[r?.image_path];
+ return [...new Set(paths.filter(p=>photoUrl(p)))].slice(0,MAX_PHOTOS);
+}
+function draftPhotos(d){
+ if(Array.isArray(d?.photos))return d.photos.filter(p=>UUID_RE.test(p?.id||"")&&typeof p.data==="string").slice(0,MAX_PHOTOS);
+ return d?.photo?[{id:d.id&&UUID_RE.test(d.id)?d.id:uid(),data:d.photo}]:[];
+}
 function draftPayload(form){const fd=new FormData(form);const names=["title","description","category","kind","condition","price","price_unit","city","district","seller_name","public_phone"];const payload={};for(const n of names)payload[n]=String(fd.get(n)||"");payload.fromStock=fd.get("shop")==="on";return payload}
-let v9DraftTimer;document.addEventListener("input",e=>{if(!v9DraftActive||!e.target.closest?.("#modalForm")||!$("#marketPhoto"))return;clearTimeout(v9DraftTimer);const owner=loginId(),form=$("#modalForm");v9DraftTimer=setTimeout(()=>{if(!owner||owner!==loginId()||!form?.isConnected||form!==$("#modalForm")||!$("#marketPhoto"))return;const old=v9Draft()||{};saveV9Draft({...old,payload:draftPayload(form),stockId:v9DraftStock,queued:false})},250)});
+function currentGallery(state){return !!(state?.owner&&state.owner===loginId()&&state.form.isConnected&&state.form===$("#modalForm"))}
+function gallerySave(state){
+ if(!currentGallery(state)||state.edit||state.busy)return false;
+ const d=v9Draft()||{};
+ if(d.queued)return false;
+ const {photo,...previous}=d;
+ return saveV9Draft({...previous,payload:draftPayload(state.form),stockId:v9DraftStock,photos:state.entries,queued:false});
+}
+function renderGalleryEditor(state){
+ if(!currentGallery(state))return;
+ const root=state.form.querySelector(".gallery-editor"),grid=root.querySelector(".gallery-preview");
+ const input=root.querySelector("#marketPhoto");input.disabled=state.busy||state.submitting||state.entries.length>=MAX_PHOTOS;
+ root.querySelector(".gallery-count").textContent=state.entries.length+" / "+MAX_PHOTOS+" photos";
+ root.querySelector(".gallery-hint").textContent=state.busy?"Préparation des photos…":"La première photo sera la couverture.";
+ grid.innerHTML=state.entries.map((p,i)=>'<div class="gallery-preview-tile"><img alt="Photo '+(i+1)+'" src="'+esc(p.path?photoUrl(p.path):p.data)+'">'+(i===0?'<span class="gallery-cover-label">Couverture</span>':"")+'<div class="gallery-controls">'+(i>0?'<button type="button" data-gallery-cover="'+i+'" aria-label="Mettre la photo '+(i+1)+' en couverture" '+(state.busy||state.submitting?"disabled":"")+'>★</button>':"")+'<button type="button" data-gallery-remove="'+i+'" aria-label="Retirer la photo '+(i+1)+'" '+(state.busy||state.submitting?"disabled":"")+'>×</button></div></div>').join("");
+ const submit=state.form.querySelector('button[type="submit"]');if(submit&&!state.submitting)submit.disabled=state.busy;
+}
+publishForm=function(prefill={},edit=null){
+ if(!loginId()){requireAccount(()=>publishForm(prefill,edit));return}
+ if(v9Sending){toast("Publication en cours. Patientez un instant.",true);return}
+ if(!edit&&v9Draft()?.queued){toast("Une publication attend déjà son envoi. Reprenez-la depuis votre compte.",true);return}
+ v9DraftActive=!edit;v9DraftEdit=edit;v9DraftStock=prefill.stockId||null;
+ const hasPrefill=Object.keys(prefill).length>0;
+ if(!edit&&hasPrefill&&v9Draft()){if(!confirm("Remplacer le brouillon actuel par une nouvelle annonce ?"))return;clearV9Draft()}
+ const draft=!edit&&!hasPrefill?v9Draft():null,data=draft?.payload||prefill;
+ v9PublishForm({...data,fromStock:data.fromStock||draft?.stockId},edit);
+ const form=$("#modalForm"),input=form?.querySelector("#marketPhoto");if(!input)return;
+ if(draft?.stockId)v9DraftStock=draft.stockId;
+ const state={owner:loginId(),form,edit,entries:edit?listingPhotos(edit).map(path=>({path})):draftPhotos(draft),busy:false,submitting:false};
+ galleryForms.set(form,state);
+ input.parentElement.outerHTML='<div class="field full gallery-editor"><div class="gallery-editor-head"><label for="marketPhoto">Photos de l’annonce</label><span class="gallery-count"></span></div><div class="gallery-preview"></div><label class="gallery-upload" for="marketPhoto">＋ Ajouter des photos</label><input id="marketPhoto" name="photo" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" multiple><small class="gallery-hint"></small><small>Les photos seront compressées et publiques. Ne joignez aucun document privé.</small></div>';
+ if(!edit)form.querySelector(".form-body")?.insertAdjacentHTML("afterbegin",'<div class="v9-draft-line"><span>Le brouillon est enregistré sur cet appareil.</span>'+btn("Nouveau brouillon","v9DraftClear","small")+'</div>');
+ form.addEventListener("click",e=>{
+  const button=e.target.closest("[data-gallery-cover],[data-gallery-remove]");
+  if(!button||!currentGallery(state)||state.busy||state.submitting)return;
+  const i=Number(button.dataset.galleryCover??button.dataset.galleryRemove);if(!state.entries[i])return;
+  const [entry]=state.entries.splice(i,1);if(button.hasAttribute("data-gallery-cover"))state.entries.unshift(entry);
+  renderGalleryEditor(state);gallerySave(state);
+ });
+ form.querySelector("#marketPhoto").addEventListener("change",async e=>{
+  if(!currentGallery(state)||state.busy||state.submitting)return;
+  const files=Array.from(e.target.files||[]);e.target.value="";
+  if(files.length>MAX_PHOTOS-state.entries.length){formError("Vous pouvez ajouter jusqu’à 8 photos. Sélectionnez moins de fichiers.");return}
+  state.busy=true;renderGalleryEditor(state);formError("");
+  try{
+   for(const file of files){try{const data=await dataFromFile(file);if(!currentGallery(state))return;if(data)state.entries.push({id:uid(),data})}catch(err){if(!currentGallery(state))return;formError(err.message)}}
+  }finally{state.busy=false;if(currentGallery(state)){renderGalleryEditor(state);gallerySave(state)}}
+ });
+ renderGalleryEditor(state);
+};
+let v9DraftTimer;
+document.addEventListener("input",e=>{
+ const form=e.target.closest?.("#modalForm"),state=galleryForms.get(form);
+ if(!state||state.edit||state.submitting||e.target.id==="marketPhoto")return;
+ clearTimeout(v9DraftTimer);
+ v9DraftTimer=setTimeout(()=>gallerySave(state),250);
+});
 async function dataFromFile(file){const blob=await compressPhoto(file);if(!blob)return null;return await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(blob)})}
-document.addEventListener("change",async e=>{if(!v9DraftActive||e.target.id!=="marketPhoto"||!e.target.files?.[0])return;const owner=loginId(),form=$("#modalForm");try{const photo=await dataFromFile(e.target.files[0]);if(owner!==loginId()||!form?.isConnected||form.querySelector("button[type=submit]")?.disabled)return;saveV9Draft({...v9Draft(),payload:draftPayload(form),stockId:v9DraftStock,photo,queued:false})}catch(err){toast(err.message,true)}});
 function blobFromData(data){if(!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(data||""))return null;const bytes=Uint8Array.from(atob(data.split(",")[1]),c=>c.charCodeAt(0));return new Blob([bytes],{type:"image/jpeg"})}
 let v9Sending=false;
-// Explicitly queued drafts only; do not send unfinished drafts or those of another account.
-async function submitV9Listing(payload,fd){const owner=loginId();const old=v9Draft()||{};clearTimeout(v9DraftTimer);const file=fd.get("photo");const photo=file?.size?await dataFromFile(file):old.photo||null;if(!owner||owner!==loginId())throw Error("Compte changé. Rouvrez votre annonce.");const d={payload:{...payload,fromStock:!!payload.shop_id},stockId:v9DraftStock,photo,id:old.id||uid(),queued:true};if(!saveV9Draft(d))throw Error("Impossible de conserver une copie du brouillon.");if(!navigator.onLine){closeModal();toast("Publication en attente de connexion.");return}await sendV9Draft(owner,true)}
-async function sendV9Draft(owner=loginId(),interactive=false){if(!owner||owner!==loginId()||!navigator.onLine||v9Sending)return;const d=v9Draft();if(!d?.queued||!UUID_RE.test(d.id))return;v9Sending=true;try{const {fromStock,...p}=d.payload;const exists=await rest("cg_listings",{select:"id",id:"eq."+d.id,owner_id:"eq."+owner},{auth:true});if(owner!==loginId())return;if(!exists?.length){if(d.photo){const blob=blobFromData(d.photo);if(blob){const path=owner+"/"+d.id+".jpg";try{await cgFetch("/storage/v1/object/cg-market-photos/"+path,{method:"POST",auth:true,raw:true,body:blob,headers:{"Content-Type":"image/jpeg","x-upsert":"false"}})}catch(e){if(e.status!==409&&e.status!==400)throw e; // Storage can return 400 on an existing object; verify it exists.
- const check=await cgFetch("/storage/v1/object/info/cg-market-photos/"+path,{auth:true});if(!check)throw e;}p.image_path=path}}if(owner!==loginId())return;await rest("cg_listings",{},{method:"POST",auth:true,body:{...p,id:d.id},headers:{Prefer:"return=representation"}})}if(owner===loginId()&&v9Draft()?.id===d.id){if(d.stockId&&product(d.stockId)){const previous=db.marketLinks;db.marketLinks={...(db.marketLinks||{}),[d.id]:d.stockId};if(!save())db.marketLinks=previous}clearV9Draft();if(interactive){closeModal();navTo("marketAccount");}toast("Annonce publiée.");await loadOwn()}}catch(e){if(interactive)throw e;toast("Publication en attente. Ouvrez votre brouillon pour réessayer.",true)}finally{v9Sending=false}}
+async function uploadGallery(entries,owner){
+ const result=[];
+ for(const entry of entries){
+  if(owner!==loginId())throw Error("Compte changé.");
+  if(entry.path){if(!photoUrl(entry.path)||!entry.path.startsWith(owner+"/"))throw Error("Photo non autorisée.");result.push(entry.path);continue}
+  const blob=blobFromData(entry.data);if(!blob||!UUID_RE.test(entry.id)||blob.size>250000)throw Error("Photo illisible. Retirez-la et ajoutez-la de nouveau.");
+  const path=owner+"/"+entry.id+".jpg";
+  try{await cgFetch("/storage/v1/object/cg-market-photos/"+path,{method:"POST",auth:true,raw:true,body:blob,headers:{"Content-Type":"image/jpeg","x-upsert":"false"}})}
+  catch(e){if(e.status!==409&&e.status!==400)throw e;if(owner!==loginId())throw Error("Compte changé.");const check=await cgFetch("/storage/v1/object/info/cg-market-photos/"+path,{auth:true});if(!check)throw e}
+  result.push(path);
+ }
+ return result;
+}
+async function submitV10Listing(payload,fd,edit){
+ const state=galleryForms.get($("#modalForm")),owner=loginId();
+ if(!currentGallery(state)||state.busy||state.submitting)throw Error("Patientez : préparation des photos.");
+ clearTimeout(v9DraftTimer);state.submitting=true;renderGalleryEditor(state);
+ try{
+  if(edit){
+   const paths=await uploadGallery(state.entries,owner);
+   if(!currentGallery(state))throw Error("Compte ou formulaire changé.");
+   const result=await rest("cg_listings",{id:"eq."+edit.id,owner_id:"eq."+owner},{method:"PATCH",auth:true,body:{...payload,image_path:paths[0]||null,image_paths:paths},headers:{Prefer:"return=representation"}});
+   if(!result?.length)throw Error("Annonce non enregistrée.");
+   if(!currentGallery(state))return;
+   closeModal();toast("Annonce enregistrée.");navTo("marketAccount");await loadOwn();return;
+  }
+  const old=v9Draft()||{};
+  if(old.queued){closeModal();navTo("marketAccount");toast("Reprenez la publication en attente depuis votre compte.",true);return;}
+  const d={payload:{...payload,fromStock:!!payload.shop_id},stockId:v9DraftStock,photos:state.entries,id:old.id||uid(),queued:true};
+  if(!saveV9Draft(d))throw Error("Espace de stockage insuffisant. Retirez quelques photos et réessayez.");
+  if(!navigator.onLine){closeModal();toast("Publication en attente de connexion.");return}
+  try{await sendV9Draft(owner,true,state.form)}catch(err){if(currentGallery(state)){closeModal();navTo("marketAccount");toast("Publication en attente. Réessayez depuis votre compte.",true)}else throw err}
+ }finally{state.submitting=false;if(currentGallery(state))renderGalleryEditor(state)}
+}
+// Compatibility for a V9 queued draft. Do not retry another account's draft.
+async function sendV9Draft(owner=loginId(),interactive=false,form=null){
+ if(!owner||owner!==loginId()||!navigator.onLine||v9Sending)return;
+ const d=v9Draft();if(!d?.queued||!UUID_RE.test(d.id))return;v9Sending=true;
+ try{
+  const {fromStock,...p}=d.payload;
+  const exists=await rest("cg_listings",{select:"id",id:"eq."+d.id,owner_id:"eq."+owner},{auth:true});
+  if(owner!==loginId())return;
+  if(!exists?.length){
+   const paths=await uploadGallery(draftPhotos(d),owner);
+   if(owner!==loginId())return;
+   const result=await rest("cg_listings",{},{method:"POST",auth:true,body:{...p,id:d.id,image_path:paths[0]||null,image_paths:paths},headers:{Prefer:"return=representation"}});
+   if(!result?.length)throw Error("Annonce non enregistrée.");
+  }
+  if(owner===loginId()&&v9Draft()?.id===d.id){
+   if(d.stockId&&product(d.stockId)){const previous=db.marketLinks;db.marketLinks={...(db.marketLinks||{}),[d.id]:d.stockId};if(!save())db.marketLinks=previous}
+   clearV9Draft();if(interactive&&form===$("#modalForm")){closeModal();navTo("marketAccount")}
+   toast("Annonce publiée.");await loadOwn()
+  }
+ }catch(e){if(interactive)throw e;toast("Publication en attente. Ouvrez votre brouillon pour réessayer.",true)}finally{v9Sending=false}
+}
 const v9Account=marketAccountPage;
 marketAccountPage=function(){let html=v9Account();if(!loginId())return html+'<section class="panel">'+quickTile("Mes favoris","Retrouver les annonces enregistrées","heart","browse:favoris")+'</section>';const d=v9Draft();const approved=v9AccountOwner===loginId()&&myChecks.find(c=>c.status==="approved");html=html.replace("Identité non vérifiée",approved?"Contact vérifié par Madina Marché":"Contact non vérifié");return html+'<section class="panel v9-features"><div class="panel-head"><h2>Mon activité sur le marché</h2></div><div class="market-account-actions">'+quickTile("Mes commandes","Achats, ventes et remise en main propre","cart","v9Orders")+quickTile("Vérification du vendeur",myChecks[0]?({pending:"Demande en attente",approved:"Contact vérifié",rejected:"Demande refusée",revoked:"Vérification retirée"}[myChecks[0].status]):"Faire contrôler mon contact","check","v9Verify")+quickTile("Mes favoris","Retrouver les annonces enregistrées","heart","browse:favoris")+(d?quickTile(d.queued?"Publication en attente":"Brouillon",d.payload?.title||"Reprendre mon annonce","edit","v9Resume"):"")+(marketAdmin&&v9AccountOwner===loginId()?quickTile("Administration","Signalements et vendeurs à vérifier","settings","v9Admin"):"")+'</div></section>'};
 function verifyForm(){requireAccount(()=>{const previous=myChecks[0];if(previous?.status==="pending"){toast("Votre demande est en cours de vérification.");return}modal("Vérifier mon contact",'<p>Notre équipe vous contacte au numéro indiqué. Le badge confirme le contrôle du contact, pas une garantie de paiement ou de qualité.</p><div class="fields">'+field("phone","Téléphone public",ownShop?.public_phone?.replace(/^224/,"")||"","tel","required maxlength=20",true)+'</div><label class="check-line"><input type="checkbox" required name="consent"> J’accepte que ce contact soit associé à mon badge public.</label>',"Demander la vérification",formAsync(async fd=>{if(!fd.get("consent"))throw Error("Confirmez votre accord.");await rest("cg_seller_checks",{},{method:"POST",auth:true,body:{public_phone:phoneNorm(fd.get("phone"))}});closeModal();toast("Demande envoyée.");await loadOwn()}))})}
@@ -73,7 +188,7 @@ async function showAdmin(){const owner=loginId();if(!marketAdmin||v9AccountOwner
 async function adminListing(id){const owner=loginId();if(!owner||!marketAdmin||v9AccountOwner!==owner||!UUID_RE.test(id))return;try{const rows=await rest("cg_listings",{select:LIST_FIELDS,id:"eq."+id},{auth:true}),r=rows[0];if(owner!==loginId()||!marketAdmin||v9AccountOwner!==owner)return;if(!r)throw Error("Annonce introuvable.");modal("Annonce signalée",'<div class="v9-order"><b>'+esc(r.title)+'</b><p>'+esc(r.description)+'</p><p>'+money(r.price)+' · '+esc(r.city)+'</p><p>'+esc(r.seller_name)+' · '+esc(r.public_phone)+'</p>'+(photoUrl(r.image_path)?'<img class="detail-photo" src="'+esc(photoUrl(r.image_path))+'" alt="">':'')+'<div class="inline-actions">'+btn(r.hidden?"Rendre visible":"Masquer", "v9Hide:"+id+":"+(r.hidden?"false":"true"),"small")+btn("Retour","v9Admin","small")+'</div></div>')}catch(e){toast(e.message,true)}}
 async function adminPatch(table,id,body){if(!marketAdmin||v9AccountOwner!==loginId()||!loginId())return false;const result=await rest(table,{id:"eq."+id},{method:"PATCH",auth:true,body,headers:{Prefer:"return=representation"}});if(!result?.length)throw Error("Action non autorisée ou élément introuvable.");return true}
 async function adminAction(k,id,state){if(!marketAdmin||!UUID_RE.test(id))return;try{if(k==="v9Check"){if(!adminChecks.some(r=>r.id===id)||!['approved','rejected','revoked'].includes(state))return;if(state==="approved"&&!confirm("Avez-vous réellement contrôlé que ce vendeur possède ce numéro ?"))return;await adminPatch("cg_seller_checks",id,{status:state,reviewed_at:new Date().toISOString()})}else if(k==="v9Hide"){if(!confirm("Confirmer la modification de visibilité ?"))return;await adminPatch("cg_listings",id,{hidden:state==="true"})}else{const r=adminReports.find(x=>x.id===id);if(!r||!['resolved','dismissed'].includes(state))return;if(!confirm(state==="resolved"?"Masquer cette annonce et traiter le signalement ?":"Classer le signalement ?"))return;if(state==="resolved")await adminPatch("cg_listings",r.listing_id,{hidden:true});await adminPatch("cg_reports",id,{moderation_status:state})}toast("Modification enregistrée.");showAdmin()}catch(e){toast(e.message,true)}}
-function marketPlusAction(value){const [k,v,w]=value.split(":");switch(k){case"v9Data":dataSaver=!dataSaver;try{localStorage.setItem(V9_MODE,dataSaver?"1":"0")}catch{}render();return true;case"v9Search":if(page!=="market"||marketTab!=="annonces")browseMarket("annonces");setTimeout(()=>$("#marketSearch")?.focus(),50);return true;case"v9DraftClear":if(confirm("Effacer ce brouillon ?")){clearV9Draft();publishForm({title:""})}return true;case"v9Resume":{const d=v9Draft();if(d?.queued){if(confirm("Réessayer l’envoi de cette annonce ?"))sendV9Draft();}else publishForm();return true}case"v9Verify":verifyForm();return true;case"v9Order":orderForm(v);return true;case"v9Orders":showOrders();return true;case"v9OrderState":orderTransition(v,w);return true;case"v9Ledger":orderLedger(v);return true;case"v9Review":reviewForm(v);return true;case"v9Reviews":showReviews(v);return true;case"v9Admin":showAdmin();return true;case"v9AdminListing":adminListing(v);return true;case"v9Moderate":case"v9Check":case"v9Hide":adminAction(k,v,w);return true;default:return false}}
+function marketPlusAction(value){const [k,v,w]=value.split(":");switch(k){case"v9Data":dataSaver=!dataSaver;try{localStorage.setItem(V9_MODE,dataSaver?"1":"0")}catch{}render();return true;case"v9Search":if(page!=="market"||marketTab!=="annonces")browseMarket("annonces");setTimeout(()=>$("#marketSearch")?.focus(),50);return true;case"v9DraftClear":if(v9Draft()?.queued||v9Sending){toast("Publication en attente : réessayez son envoi depuis votre compte.",true);return true}if(confirm("Effacer ce brouillon ?")){clearV9Draft();publishForm({title:""})}return true;case"v9Resume":{const d=v9Draft();if(d?.queued){if(confirm("Réessayer l’envoi de cette annonce ?"))sendV9Draft();}else publishForm();return true}case"v9Verify":verifyForm();return true;case"v9Order":orderForm(v);return true;case"v9Orders":showOrders();return true;case"v9OrderState":orderTransition(v,w);return true;case"v9Ledger":orderLedger(v);return true;case"v9Review":reviewForm(v);return true;case"v9Reviews":showReviews(v);return true;case"v9Admin":showAdmin();return true;case"v9AdminListing":adminListing(v);return true;case"v9Moderate":case"v9Check":case"v9Hide":adminAction(k,v,w);return true;default:return false}}
 window.addEventListener("online",()=>sendV9Draft());
 
 function orderLedger(id){
@@ -82,3 +197,26 @@ function orderLedger(id){
  const options=productOptions();if(options.length<=1){toast("Ajoutez d’abord cet article à votre stock.",true);return}
  modal("Enregistrer la vente",'<div class="notice">Commande reçue : '+esc(r.title)+' · '+money(totalPrice)+'. Confirmez que vous avez réellement encaissé le prix du produit. Le stock sera diminué une seule fois.</div><div class="fields">'+selectField("pid","Article de votre stock",options,linked||"",true)+field("quantity","Quantité en unités de stock",r.quantity,"number","required min=0.001 step=0.001")+selectField("method","Paiement reçu", [["cash","Espèces"],["mobile","Mobile Money reçu hors application"]],"cash")+'</div><label class="check-line"><input name="received" type="checkbox" required> J’ai encaissé ce montant.</label>',"Enregistrer",fd=>{if(db.records.some(x=>x.id===id))throw Error("Vente déjà enregistrée.");if(!fd.get("received"))throw Error("Confirmez l’encaissement.");const pid=String(fd.get("pid")),p=product(pid),q=amount(fd,"quantity",0.001);if(!p||p.kind==="service"||q>qty(pid)+1e-8)throw Error("Stock insuffisant ou article invalide.");if(!Number.isFinite(totalPrice)||totalPrice<=0)throw Error("Montant invalide.");if(commit(()=>addRecord("sale",{id:r.id,lines:[{pid,qty:q,price:totalPrice/q,cost:cost(pid)}],total:totalPrice,paid:totalPrice,method:fd.get("method"),note:"Commande Madina "+r.id}),"Vente enregistrée, stock actualisé."))showOrders()})
 }
+
+// Product photos are shown at their original aspect ratio. Only thumbnails/cards crop.
+function productGallery(r){
+ const paths=listingPhotos(r),kind=r.kind==="location"?"À louer":r.kind==="service"?"Service":r.condition==="occasion"?"Occasion":"Neuf";
+ if(!paths.length)return '<div class="detail-placeholder" role="img" aria-label="Pas de photo">'+ic(CATS.find(c=>c[0]===r.category)?.[1]||"box")+'</div><div class="product-meta">'+esc(kind)+'</div>';
+ const urls=paths.map(photoUrl);
+ return '<section class="product-gallery" aria-label="Photos de '+esc(r.title)+'" data-gallery-index="0"><div class="product-gallery-stage"><img class="product-gallery-image" src="'+esc(urls[0])+'" alt="'+esc(r.title)+' — photo 1" data-title="'+esc(r.title)+'"><span class="product-gallery-count" aria-live="polite">1 / '+urls.length+'</span>'+(urls.length>1?'<button type="button" class="gallery-arrow previous" data-gallery-step="-1" aria-label="Photo précédente">‹</button><button type="button" class="gallery-arrow next" data-gallery-step="1" aria-label="Photo suivante">›</button>':"")+'</div>'+(urls.length>1?'<div class="product-gallery-thumbs">'+urls.map((url,i)=>'<button type="button" data-gallery-index="'+i+'" data-photo-src="'+esc(url)+'" aria-label="Afficher la photo '+(i+1)+'" aria-pressed="'+(i===0)+'"><img loading="lazy" decoding="async" src="'+esc(url)+'" alt=""></button>').join("")+'</div>':"")+'</section><div class="product-meta">'+esc(kind)+'</div>';
+}
+document.addEventListener("click",e=>{
+ const button=e.target.closest?.(".product-gallery button");if(!button)return;
+ const root=button.closest(".product-gallery"),items=[...root.querySelectorAll("[data-photo-src]")];if(!items.length)return;
+ const previous=Number(root.dataset.galleryIndex),i=button.hasAttribute("data-gallery-step")?(previous+Number(button.dataset.galleryStep)+items.length)%items.length:Number(button.dataset.galleryIndex);
+ if(!items[i])return;
+ root.dataset.galleryIndex=String(i);const old=root.querySelector(".product-gallery-image"),image=new Image();
+ image.className="product-gallery-image";image.alt=(old?.dataset.title||root.getAttribute("aria-label"))+" — photo "+(i+1);image.dataset.title=old?.dataset.title||root.getAttribute("aria-label");
+ const stage=root.querySelector(".product-gallery-stage");(old||stage.querySelector(".product-gallery-unavailable"))?.replaceWith(image);
+ image.src=items[i].dataset.photoSrc;root.querySelector(".product-gallery-count").textContent=(i+1)+" / "+items.length;
+ items.forEach((item,index)=>item.setAttribute("aria-pressed",String(index===i)));
+});
+document.addEventListener("error",e=>{
+ const image=e.target;if(!image?.classList?.contains("product-gallery-image"))return;
+ const fallback=document.createElement("div");fallback.className="product-gallery-unavailable";fallback.setAttribute("role","img");fallback.setAttribute("aria-label","Photo indisponible");fallback.textContent="Photo indisponible";image.replaceWith(fallback);
+},true);

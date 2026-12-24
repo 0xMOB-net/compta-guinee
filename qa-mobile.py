@@ -1,6 +1,8 @@
 """One-off end-to-end testing against the live public pilot; synthetic isolated account.
 No credentials or real customer data are printed. Manually remove the dedicated QA account after run.
 """
+raise SystemExit("Ancien test désactivé : utilisez tests/qa-mobile.py sur une instance de test.")
+
 import os, re, secrets, time, urllib.request, json
 from playwright.sync_api import sync_playwright, expect
 URL="https://0xmob-net.github.io/compta-guinee/"

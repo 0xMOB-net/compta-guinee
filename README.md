@@ -1,4 +1,4 @@
-# Madina Marché — V9.0 (pilote)
+# Madina Marché — V10.0 RC1 (préproduction)
 [Ouvrir l'application](https://0xmob-net.github.io/compta-guinee/)
 
 PWA en français et francs guinéens (FG), installable depuis le navigateur Android/iOS.
@@ -37,12 +37,12 @@ Les anciens fichiers V4.1 présents à la racine du dépôt ne sont plus chargé
 
     python3 -m http.server 8080
 
-Ouvrir http://localhost:8080. Ne pas utiliser file:// pour le service worker. Les annonces communiquent avec le Supabase pilote réel : ne publier que des annonces réelles ou clairement techniques à retirer.
+Ouvrir http://localhost:8080. Ne pas utiliser file:// pour le service worker. Attention : le fichier de configuration d'origine pointe vers le Supabase pilote. Ne pas utiliser cette version pour faire des tests d'écriture sur ce projet. Le contrôle automatisé isolé intercepte toutes les requêtes distantes.
 
     node tests/check-model.cjs
     python3 tests/check-html.py
 
-Le test mobile live utilise Playwright (tests/qa-mobile.py) dans GitHub Actions sur Ubuntu 24.04. Il crée un unique compte fictif et retire ses annonces. Nettoyer le compte technique après le test.
+L'ancien test mobile live utilisait Playwright (tests/qa-mobile.py) dans GitHub Actions sur Ubuntu 24.04. Il crée un unique compte fictif et retire ses annonces. Nettoyer le compte technique après le test.
 
 ## Données, sécurité et limites
 Les comptes existants utilisent un identifiant, un mot de passe de 12 caractères minimum et un code de secours. Les contacts vendeurs peuvent recevoir un badge après contrôle manuel par un administrateur. L’authentification SMS n’est pas encore active : elle nécessite un prestataire SMS, une configuration Auth et une stratégie de rattachement des comptes existants. Les écritures Supabase sont protégées par RLS ; ne jamais publier une clé service_role. Les photos et annonces publiques sont visibles de tous.
@@ -57,3 +57,6 @@ Avant ouverture commerciale : audit indépendant, vérification des contacts, mo
 - Vitrines et annonces sponsorisées : règles de modération, tarifs, activation après test.
 - Écoles : module séparé avec accès par établissement, rôle du personnel, gestion des consentements et protection renforcée des données des mineurs. Ne pas utiliser les comptes du marché public pour exposer des dossiers scolaires.
 - Flutter : conserver la même base et les mêmes règles d’accès lors du développement mobile.
+
+## V10 — validation avant publication
+Cette version candidate ne doit pas être fusionnée dans main avant validation de la CI isolée, des tests sur une vraie base de test, d’une restauration des sauvegardes et des téléphones physiques. Voir tests/README.md. Les comptes existants et la structure SQL ne sont pas modifiés. Les favoris précédemment sans propriétaire sont conservés dans le mode invité. Aucun paiement réel activé.

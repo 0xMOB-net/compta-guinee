@@ -190,7 +190,7 @@ def check_store_chat(browser):
     items=[dict(listing(10100+i),shop_id=shop["id"],title=("Article unique" if i==28 else "Article "+str(i)),image_path=None) for i in range(29)]
     conv=[dict(id=str(uuid.UUID(int=71000+i)),listing_id=DATA[i]["id"],buyer_id=A,seller_id=SELLER,listing_title="Article "+str(i),seller_name="Boutique "+("Alpha" if i==0 else "Beta"),buyer_name="Client",last_at="2026-12-01T10:00:00Z",created_at="2026-12-01T09:00:00Z",last_sender=SELLER,last_preview="Bonjour") for i in range(2)]
     messages={c["id"]:[dict(id=str(uuid.UUID(int=72000+i)),sender_id=SELLER,body="Bonjour",created_at=c["last_at"])] for i,c in enumerate(conv)}
-    reads={conv[1]["id"]:conv[1]["last_at"]}; posts=[]
+    reads={conv[1]["id"]:conv[1]["last_at"]}; posts=[]; order_posts=[]; orders={}
     def mock(r):
         u=urlparse(r.request.url)
         if r.request.url.startswith(SITE+"/"): return r.continue_()
@@ -220,6 +220,19 @@ def check_store_chat(browser):
             if method=="GET": return send([dict(conversation_id=k,read_at=v) for k,v in reads.items()])
             if method in ("PATCH","POST"):
                 d=r.request.post_data_json;reads[eq("conversation_id") or d["conversation_id"]]=d["read_at"];return send([dict(read_at=d["read_at"])])
+        if u.path.endswith("/cg_orders"):
+            if method=="POST":
+                d=r.request.post_data_json;order_posts.append(d["id"])
+                if d["id"] in orders: return send({"message":"Duplicate"},409)
+                listing_row=next(x for x in DATA+items if x["id"]==d["listing_id"])
+                row=dict(d,buyer_id=A,seller_id=SELLER,title=listing_row["title"],unit_price=listing_row["price"],status="pending",created_at="2026-12-01T10:00:00Z")
+                orders[d["id"]]=row
+                return send({"message":"Confirmation perdue"},503)
+            if method=="GET": return send([o for o in orders.values() if not eq("id") or o["id"]==eq("id")])
+            if method=="PATCH":
+                o=orders[eq("id")]
+                if eq("status")!=o["status"]: return send([])
+                o.update(r.request.post_data_json);return send([o])
         if u.path.endswith("/cg_messages"):
             if method=="POST":
                 d=r.request.post_data_json;posts.append(d["id"]);rows=messages[d["conversation_id"]]
@@ -271,8 +284,23 @@ def check_store_chat(browser):
     assert len(posts)==2 and posts[0]==posts[1] and len(messages[conv[0]["id"]])==2
     p.locator("#chatBody").fill("Texte privé");identity(p,B)
     assert p.evaluate("chatDraftTexts.size===0 && chatRetryIds.size===0")
+    identity(p,A);p.evaluate("browseMarket('annonces')");ready(p)
+    p.evaluate("action('v9Data')");expect(p.locator(".market-card img")).to_have_count(0);p.evaluate("action('v9Data')")
+    p.evaluate("listingDetail("+json.dumps(DATA[0]["id"])+")")
+    expect(p.locator(".listing-detail")).to_be_visible()
+    act(p,"v9Order:"+DATA[0]["id"])
+    p.locator("#f_quantity").fill("3");expect(p.locator("#orderTotal")).to_contain_text("30")
+    p.locator("#f_buyer_phone").fill("620000000")
+    p.locator("#modalForm button[type=submit]").click()
+    expect(p.locator(".v9-order")).to_have_count(1)
+    assert len(orders)==1 and len(order_posts)==1
+    expect(p.locator(".order-steps [aria-current=step]")).to_contain_text("Demandée")
+    act(p,"v10OrdersFilter:sell");expect(p.locator(".v9-order")).to_have_count(0)
+    act(p,"v10OrdersFilter:buy");expect(p.locator(".v9-order")).to_have_count(1)
+    width(p)
+    p.evaluate("closeModal()");identity(p,B);assert p.evaluate("orderRows.length===0 && orderRequests.size===0")
     assert not errors,errors
-    print("PASS boutique : pagination, tri, recherche isolée, favori, partage ; chat : non lus, brouillon, relance sans doublon, changement de compte",flush=True)
+    print("PASS boutique : pagination, tri, recherche isolée, favori, partage ; chat : non lus, brouillon, relance sans doublon, changement de compte ; commandes : total, confirmation perdue, filtres, progression et isolation ; mode économie de données",flush=True)
     ctx.close()
 
 try:

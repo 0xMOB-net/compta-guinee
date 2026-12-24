@@ -98,7 +98,7 @@ def check_browser(browser,label,viewport,full=False):
     assert not errors,errors
     print("PASS",label,viewport,"grille",columns,"colonnes, photo carrée, photo manquante, FG, largeur, console",flush=True)
     ctx.close()
-def check_gallery(browser):
+def check_gallery(browser, legacy=False):
     ctx=browser.new_context(viewport={"width":360,"height":800},service_workers="block",is_mobile=True,has_touch=True)
     records={};files={};failed=[False];posts=[0]
     def mock(r):
@@ -124,15 +124,17 @@ def check_gallery(browser):
         if u.path.endswith("/cg_listings"):
             if method=="POST":
                 posts[0]+=1
-                if not failed[0]:
+                if not legacy and not failed[0]:
                     failed[0]=True
                     return send({"message":"Simulated temporary network error"},503)
                 d=r.request.post_data_json;d.update(owner_id=A,created_at="2026-12-01T10:00:00Z",hidden=False)
-                assert len(d["image_paths"])==8 and d["image_path"]==d["image_paths"][0] and len(set(d["image_paths"]))==8
+                if legacy: assert "image_paths" not in d and d["image_path"] in files
+                else: assert len(d["image_paths"])==8 and d["image_path"]==d["image_paths"][0] and len(set(d["image_paths"]))==8
                 records[d["id"]]=d
                 return send([d],201)
             if method=="PATCH":
                 key=q["id"][0][3:];records[key].update(r.request.post_data_json);return send([records[key]])
+            if legacy and "image_paths" in q.get("select",[""])[0]: return send({"message":"column cg_listings.image_paths does not exist"},400)
             rows=list(records.values())
             if q.get("id"): rows=[v for v in rows if v["id"]==q["id"][0][3:]]
             if q.get("owner_id"): rows=[v for v in rows if v["owner_id"]==q["owner_id"][0][3:]]
@@ -142,10 +144,23 @@ def check_gallery(browser):
     ctx.route("**/*",mock)
     p=ctx.new_page();p.set_default_timeout(12000);errors=[];p.on("pageerror",lambda e: errors.append(str(e)))
     p.goto(SITE+"/",wait_until="domcontentloaded")
+    p.wait_for_function("galleryAvailable === "+("false" if legacy else "true"))
     identity(p,A);p.evaluate("publishForm()")
     p.locator("#f_title").fill("Article galerie test");p.locator("#f_price").fill("15000");p.locator("#f_seller_name").fill("Vendeur test");p.locator("#f_public_phone").fill("620000000")
     p.locator("#f_district").fill("Madina")
     inputs=[{"name":f"test{i}.webp","mimeType":"image/webp","buffer":IMG} for i in range(9)]
+    if legacy:
+        p.locator("#marketPhoto").set_input_files(inputs[:2])
+        expect(p.locator("#formError")).to_contain_text("1 photo")
+        p.locator("#marketPhoto").set_input_files(inputs[:1])
+        expect(p.locator(".gallery-preview-tile")).to_have_count(1)
+        p.locator("[name=publishConsent]").check();p.locator("#modalForm button[type=submit]").click()
+        expect(p.locator(".own-listing")).to_have_count(1,timeout=30000)
+        assert len(files)==1 and len(records)==1 and posts[0]==1
+        assert not errors,errors
+        print("PASS compatibilité base historique : lecture, une photo publiée sans colonne optionnelle",flush=True)
+        ctx.close()
+        return
     p.locator("#marketPhoto").set_input_files(inputs)
     expect(p.locator("#formError")).to_contain_text("8 photos")
     p.locator("#marketPhoto").set_input_files(inputs[:8])
@@ -310,6 +325,7 @@ try:
         for label,w,h,full in [("Petit Android",320,700,False),("Android",360,800,False),("iPhone simulé Chromium",390,844,True),("Ordinateur",1280,900,False)]:
             check_browser(browser,label,{"width":w,"height":h},full)
         check_gallery(browser)
+        check_gallery(browser, legacy=True)
         check_store_chat(browser)
         browser.close()
 finally: server.shutdown()

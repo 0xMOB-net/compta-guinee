@@ -184,6 +184,97 @@ def check_gallery(browser):
     assert not errors,errors
     print("PASS galerie : 9 refusées, 8 compressées, couverture, retrait, brouillon, relance idempotente, navigation des photos, édition",flush=True)
     ctx.close()
+def check_store_chat(browser):
+    ctx=browser.new_context(viewport={"width":360,"height":800},service_workers="block",is_mobile=True,has_touch=True)
+    shop=dict(id=str(uuid.UUID(int=70001)),owner_id=SELLER,name="Boutique Alpha",category="Alimentation",city="Conakry",district="Madina",public_phone="224620000000",description="Vitrine de test",theme="green",visible=True)
+    items=[dict(listing(10100+i),shop_id=shop["id"],title=("Article unique" if i==28 else "Article "+str(i)),image_path=None) for i in range(29)]
+    conv=[dict(id=str(uuid.UUID(int=71000+i)),listing_id=DATA[i]["id"],buyer_id=A,seller_id=SELLER,listing_title="Article "+str(i),seller_name="Boutique "+("Alpha" if i==0 else "Beta"),buyer_name="Client",last_at="2026-12-01T10:00:00Z",created_at="2026-12-01T09:00:00Z",last_sender=SELLER,last_preview="Bonjour") for i in range(2)]
+    messages={c["id"]:[dict(id=str(uuid.UUID(int=72000+i)),sender_id=SELLER,body="Bonjour",created_at=c["last_at"])] for i,c in enumerate(conv)}
+    reads={conv[1]["id"]:conv[1]["last_at"]}; posts=[]
+    def mock(r):
+        u=urlparse(r.request.url)
+        if r.request.url.startswith(SITE+"/"): return r.continue_()
+        if u.hostname!=API: return r.abort()
+        h={"access-control-allow-origin":"*","access-control-allow-headers":"*","access-control-allow-methods":"*"}
+        def send(data,status=200): return r.fulfill(status=status,content_type="application/json",headers=h,body=json.dumps(data))
+        method=r.request.method
+        if method=="OPTIONS": return r.fulfill(status=204,headers=h)
+        if u.path.startswith("/storage/"): return r.fulfill(status=200,headers=h,content_type="image/webp",body=IMG)
+        q=parse_qs(u.query)
+        def eq(k): return q.get(k,[""])[0].removeprefix("eq.")
+        def paged(rows):
+            off=int(q.get("offset",["0"])[0]);lim=int(q.get("limit",["100"])[0]);return send(rows[off:off+lim])
+        if u.path.endswith("/cg_shops") and method=="GET": return send([shop] if not eq("id") or eq("id")==shop["id"] else [])
+        if u.path.endswith("/cg_listings") and method=="GET":
+            rows=items if eq("shop_id")==shop["id"] else DATA[:25]+items
+            if eq("id"): rows=[x for x in rows if x["id"]==eq("id")]
+            if eq("city"): rows=[x for x in rows if x["city"]==eq("city")]
+            if "or" in q:
+                term=re.search(r'ilike\."%([^%]+)%"',q["or"][0])
+                if term: rows=[x for x in rows if term.group(1).lower() in (x["title"]+" "+x["district"]).lower()]
+            if q.get("order",[""])[0].startswith("price.desc"): rows=sorted(rows,key=lambda x:-x["price"])
+            return paged(rows)
+        if u.path.endswith("/cg_conversations") and method=="GET":
+            return send([c for c in conv if not eq("id") or c["id"]==eq("id")])
+        if u.path.endswith("/cg_chat_reads"):
+            if method=="GET": return send([dict(conversation_id=k,read_at=v) for k,v in reads.items()])
+            if method in ("PATCH","POST"):
+                d=r.request.post_data_json;reads[eq("conversation_id") or d["conversation_id"]]=d["read_at"];return send([dict(read_at=d["read_at"])])
+        if u.path.endswith("/cg_messages"):
+            if method=="POST":
+                d=r.request.post_data_json;posts.append(d["id"]);rows=messages[d["conversation_id"]]
+                if any(m["id"]==d["id"] for m in rows): return send({"message":"Duplicate"},409)
+                rows.append(dict(id=d["id"],sender_id=A,body=d["body"],created_at="2026-12-01T10:01:00Z"))
+                return send({"message":"Confirmation perdue"},503)
+            if method=="GET":
+                rows=messages.get(eq("conversation_id"),[])
+                return send([m for m in rows if not eq("id") or m["id"]==eq("id")])
+        if method!="GET": return send({"message":"Écriture bloquée"},403)
+        return send([])
+    ctx.route("**/*",mock)
+    p=ctx.new_page();p.set_default_timeout(12000);errors=[];p.on("pageerror",lambda e: errors.append(str(e)))
+    p.goto(SITE+"/",wait_until="domcontentloaded");ready(p)
+    p.locator("#marketCity").select_option("Conakry")
+    expect(p.locator('[data-action="marketRemove:city"]')).to_be_visible()
+    act(p,"marketRemove:city");expect(p.locator('[data-action="marketRemove:city"]')).to_have_count(0)
+    ready(p);before=p.evaluate("marketRows.map(x=>x.id)")
+    p.evaluate("shopView("+json.dumps(shop["id"])+")")
+    expect(p.locator("#shopCatalogResults .market-card")).to_have_count(24)
+    expect(p.locator('a[href="tel:+224620000000"]')).to_be_visible()
+    act(p,"shopMore");expect(p.locator("#shopCatalogResults .market-card")).to_have_count(29)
+    p.locator("#shopCatalogSort").select_option("expensive")
+    expect(p.locator("#shopCatalogResults .market-card-info strong").first).to_contain_text("5\u202f074\u202f000")
+    p.locator("#shopCatalogSearch").fill("Article unique")
+    expect(p.locator("#shopCatalogResults .market-card")).to_have_count(1)
+    assert p.evaluate("marketRows.map(x=>x.id)")==before
+    act(p,"marketFav:"+items[-1]["id"])
+    expect(p.locator("#shopCatalogResults .market-favorite")).to_have_attribute("aria-pressed","true")
+    act(p,"marketDetail:"+items[-1]["id"]);expect(p.locator(".listing-detail")).to_be_visible();width(p)
+    assert p.evaluate("marketRows.map(x=>x.id)")==before
+    p.goto(SITE+"/?boutique="+shop["id"],wait_until="domcontentloaded")
+    expect(p.locator("#shopCatalogResults .market-card")).to_have_count(24)
+    p.evaluate("closeModal()");identity(p,A);p.evaluate("chatInbox()")
+    expect(p.locator(".chat-row")).to_have_count(2)
+    act(p,"chatFilter:unread");expect(p.locator(".chat-row")).to_have_count(1)
+    act(p,"chatFilter:all");p.locator("#chatSearch").fill("Beta");expect(p.locator(".chat-row")).to_have_count(1)
+    p.locator("#chatSearch").fill("");expect(p.locator(".chat-row")).to_have_count(2)
+    act(p,"chatOpen:"+conv[0]["id"]);expect(p.locator("#chatBody")).to_be_visible()
+    act(p,"chatQuick:available");assert "disponible" in p.locator("#chatBody").input_value() and not posts
+    p.locator("#chatBody").fill("Mon message");act(p,"chatQuick:place");expect(p.locator("#chatBody")).to_have_value("Mon message")
+    p.evaluate("render()");expect(p.locator("#chatBody")).to_have_value("Mon message")
+    act(p,"chatBack");act(p,"chatOpen:"+conv[0]["id"]);expect(p.locator("#chatBody")).to_have_value("Mon message")
+    p.locator("#chatComposer button[type=submit]").click();expect(p.locator("#chatSendError")).to_contain_text("Réessayez")
+    expect(p.locator("#chatBody")).to_have_value("Mon message")
+    act(p,"chatBack");act(p,"chatOpen:"+conv[0]["id"]);expect(p.locator("#chatBody")).to_have_value("Mon message")
+    p.locator("#chatComposer button[type=submit]").click();expect(p.locator("#chatBody")).to_have_value("")
+    expect(p.locator(".chat-bubble.mine")).to_have_count(1)
+    assert len(posts)==2 and posts[0]==posts[1] and len(messages[conv[0]["id"]])==2
+    p.locator("#chatBody").fill("Texte privé");identity(p,B)
+    assert p.evaluate("chatDraftTexts.size===0 && chatRetryIds.size===0")
+    assert not errors,errors
+    print("PASS boutique : pagination, tri, recherche isolée, favori, partage ; chat : non lus, brouillon, relance sans doublon, changement de compte",flush=True)
+    ctx.close()
+
 try:
     with sync_playwright() as pw:
         exe=os.getenv("QA_CHROMIUM") or None
@@ -191,5 +282,6 @@ try:
         for label,w,h,full in [("Petit Android",320,700,False),("Android",360,800,False),("iPhone simulé Chromium",390,844,True),("Ordinateur",1280,900,False)]:
             check_browser(browser,label,{"width":w,"height":h},full)
         check_gallery(browser)
+        check_store_chat(browser)
         browser.close()
 finally: server.shutdown()

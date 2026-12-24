@@ -100,7 +100,9 @@ assert.equal(run('marketSearchFilter("riz")'), '(title.ilike."%riz%",description
 assert.equal(run('marketOrder()'),"created_at.desc,id.desc");
 run('marketSort="cheap";marketMin="100";marketMax="500"');
 assert.equal(run('marketOrder()'),"price.asc,created_at.desc,id.desc");
-assert.equal(run('marketFilterCount()'),3);
+assert.equal(run('marketFilterCount()'),1);
+assert.ok(run('marketActiveFilters()').includes("marketRemove:price"));
+assert.ok(run('marketActiveFilters()').includes("marketRemove:sort"));
 run('resetMarketFilters()');
 assert.equal(run('marketFilterCount()'),0);
 console.log("PASS : recherche unique, comparaison des versions et conflits de synchronisation.");

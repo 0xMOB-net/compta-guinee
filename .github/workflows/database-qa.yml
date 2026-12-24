@@ -38,8 +38,10 @@ jobs:
       - name: Instancier le schéma sous PostgreSQL éphémère
         run: |
           psql -v ON_ERROR_STOP=1 -f tests/qa-db-bootstrap.sql
-          for f in schema.sql hardening-v4.1.sql training-v6.sql chat-v7.sql migration_v9.sql; do
+          for f in schema.sql hardening-v4.1.sql training-v6.sql chat-v7.sql migration_v9.sql migration_v10_gallery.sql; do
             psql -v ON_ERROR_STOP=1 -f "backend/$f"
           done
       - name: Permissions et recherche sur données fictives
         run: psql -v ON_ERROR_STOP=1 -f tests/qa-db-rls.sql
+      - name: Galerie, compatibilité V9 et permissions
+        run: psql -v ON_ERROR_STOP=1 -f tests/qa-db-gallery.sql

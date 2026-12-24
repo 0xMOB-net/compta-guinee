@@ -1,11 +1,14 @@
 """One-off end-to-end testing against the live public pilot; synthetic isolated account.
 No credentials or real customer data are printed. Manually remove the dedicated QA account after run.
 """
+from qa_guard import staging_only
+QA_SITE = staging_only()
+
 import os, re, secrets, time, urllib.request, urllib.parse, json
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
-URL="https://0xmob-net.github.io/compta-guinee/"
-BUILD="9.1.0"
+URL=QA_SITE
+BUILD="10.0.0-rc1"
 TEST="cgmobile_"+os.getenv("GITHUB_RUN_ID",secrets.token_hex(4))[-12:]
 PW="Qa!"+secrets.token_urlsafe(27)
 def log(s): print("PASS "+s,flush=True)
@@ -196,7 +199,7 @@ def market(p,browser,pid):
     view.locator("#marketSearch").fill(TEST)
     card=view.locator(".market-card").filter(has_text=title)
     expect(card).to_be_visible(timeout=40000);width(view,"360px résultat")
-    expect(card.locator(".market-card-info strong")).to_contain_text("GNF")
+    expect(card.locator(".market-card-info strong")).to_contain_text("FG")
     photo=card.locator(".market-picture").bounding_box()
     assert abs(photo["width"]-photo["height"])<=2, photo
     action(view,"marketSort");select(view,"sort","cheap");submit(view);done(view)

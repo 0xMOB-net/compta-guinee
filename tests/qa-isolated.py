@@ -68,10 +68,11 @@ def check_footer(p,label):
     assert v["position"]=="fixed" and v["r"]["bottom"]<=v["h"] and v["r"]["bottom"]>v["h"]-30,v
     assert v["r"]["left"]>=0 and v["r"]["right"]<=v["w"],v
     for b in v["buttons"]: assert b["width"]>=44 and b["height"]>=44,b
-    p.evaluate("window.scrollTo(0,document.documentElement.scrollHeight)")
-    end=p.locator(".market-card").last.bounding_box()
-    assert end["y"]+end["height"]<=nav.bounding_box()["y"]+2,(end,nav.bounding_box())
-    p.evaluate("window.scrollTo(0,0)")
+    p.evaluate("window.scrollTo({top:document.scrollingElement.scrollHeight,behavior:'instant'})")
+    p.wait_for_function("document.scrollingElement.scrollHeight-document.scrollingElement.clientHeight-document.scrollingElement.scrollTop<=2")
+    end=p.evaluate("()=>({card:document.querySelector('.market-card:last-child').getBoundingClientRect().toJSON(),footer:document.querySelector('.mobile-nav').getBoundingClientRect().toJSON()})")
+    assert end["card"]["bottom"]<=end["footer"]["top"]+2,end
+    p.evaluate("window.scrollTo({top:0,behavior:'instant'})")
     # Favorites update only their own control: do not recreate product images.
     p.evaluate("window.qaCover=document.querySelector('.market-cover-image')")
     act(p,"marketFav:"+DATA[0]["id"])

@@ -1,4 +1,4 @@
-# Madina Marché — V14.1.0 (pilote public)
+# Madina Marché — V14.2.0 (pilote public)
 [Ouvrir l'application](https://0xmob-net.github.io/compta-guinee/)
 
 PWA en français et francs guinéens (FG), installable depuis le navigateur Android/iOS.
@@ -119,3 +119,8 @@ La V10 est préparée pour un lancement pilote public après validation de la CI
 
 - Accès par « Voir la démo » ou `?demo=1`. Les huit visuels WebP illustratifs générés et les prix fictifs sont locaux, isolés des annonces, contacts, commandes et favoris réels. Aucune insertion Supabase.
 - « Vrai marché » remet les filtres à zéro et charge les annonces publiques habituelles. Recherche et filtres de la démonstration s’effectuent localement.
+
+## V14.2 — Démonstration enrichie
+
+- 28 annonces fictives sur huit catégories et plusieurs villes guinéennes, avec 20 nouveaux visuels WebP générés. Les catégories sont mêlées par défaut pour tester la diversité du marché ; recherche locale (ville incluse), tri, filtres, locations et prestations sont disponibles. Aucun changement de données ou de schéma Supabase.
+- Images optimisées, chargement différé et cache à la consultation : les visiteurs du vrai marché ne téléchargent pas les images de démonstration. Tests des 28 visuels et filtres sur trois largeurs mobiles.

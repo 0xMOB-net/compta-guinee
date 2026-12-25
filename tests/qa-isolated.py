@@ -66,26 +66,38 @@ def check_browser(browser,label,viewport,full=False):
     expect(p.locator("#marketSearch")).to_have_count(1)
     assert p.locator(".market-card").count()==25
     width(p)
-    if full:
+    if label!="Ordinateur":
         act(p,"marketSample")
         expect(p.locator(".demo-notice")).to_contain_text("Catalogue de démonstration")
-        expect(p.locator(".market-card")).to_have_count(8)
+        expect(p.locator(".market-card")).to_have_count(28)
         expect(p.locator(".market-favorite")).to_have_count(0)
+        assert p.locator(".market-catalogue").evaluate("el=>getComputedStyle(el).gridTemplateColumns.split(' ').length")==2
         for img in p.locator(".market-cover-image").all():
             img.scroll_into_view_if_needed(); expect(img).to_be_visible(); img.evaluate("img=>img.decode()")
             assert img.evaluate("img=>img.naturalWidth")>0
         width(p)
-        act(p,"sampleDetail:s1")
-        expect(p.locator(".listing-detail")).to_contain_text("produit non vendu")
+        act(p,"sampleDetail:s9")
+        expect(p.locator(".listing-detail")).to_contain_text("offre fictive")
         expect(p.locator(".product-gallery-image")).to_be_visible()
         assert p.locator(".listing-detail [data-action^='marketShare:'], .listing-detail [data-action^='marketReport:'], .listing-detail [data-action^='v9Order:'], .listing-detail a").count()==0
         p.goto(SITE+"/?demo=1",wait_until="domcontentloaded")
-        expect(p.locator(".market-card")).to_have_count(8)
+        expect(p.locator(".market-card")).to_have_count(28)
         p.locator("#marketSearch").fill("riz")
         expect(p.locator(".market-card")).to_have_count(1)
+        p.locator("#marketSearch").fill("")
+        expect(p.locator(".market-card")).to_have_count(28)
+        act(p,"marketCat:Immobilier")
+        expect(p.locator(".market-card")).to_have_count(2)
+        p.locator("#marketKind").select_option("location")
+        expect(p.locator(".market-card")).to_have_count(1)
+        expect(p.locator(".market-card")).to_contain_text("Appartement lumineux")
+        act(p,"marketReset")
+        p.locator("#marketCity").select_option(label="Kindia")
+        expect(p.locator(".market-card")).to_have_count(2)
         act(p,"marketSampleOff");ready(p)
         expect(p.locator(".market-card")).to_have_count(25)
         assert "demo=" not in p.url
+        print("PASS démonstration enrichie", label, "28 images, recherche, catégories, location, ville, retour au vrai marché", flush=True)
     expect(p.locator("#marketResults .market-catalogue")).to_be_visible()
     columns=p.locator("#marketResults .market-catalogue").evaluate("el=>getComputedStyle(el).gridTemplateColumns.split(' ').length")
     assert columns==(5 if label=="Ordinateur" else 2),(label,columns)

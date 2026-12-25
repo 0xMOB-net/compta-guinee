@@ -62,7 +62,12 @@ assert.ok(run('marketResults([SAMPLE[0],SAMPLE[1]])').includes("market-catalogue
 assert.ok(!run('listingTile(SAMPLE[0])').includes('class="listing-kind"'));
 assert.ok(run('listingTile({...SAMPLE[1],kind:"location"})').includes('Location'));
 assert.ok(!run('listingTile(SAMPLE[0])').includes('market-card-cta'));
-assert.equal(run('SAMPLE.length'),8);
+assert.equal(run('SAMPLE.length'),28);
+assert.equal(run('new Set(SAMPLE.map(r=>r.category)).size'),8);
+assert.equal(run('new Set(DEMO_DISPLAY_ORDER).size'),28);
+assert.ok(run('SAMPLE.every(r=>DEMO_DISPLAY_ORDER.includes(r.demoPhoto)&& CITIES.includes(r.city)&&CATS.some(c=>c[0]===r.category))'));
+assert.ok(run('SAMPLE.some(r=>r.kind==="location") && SAMPLE.some(r=>r.kind==="service")'));
+assert.equal(run('demoRows()[0].title'),"Mayonnaise – carton de 12 pots");
 assert.ok(run('SAMPLE.every(r=>r.sample && !!demoPhoto(r) && !r.public_phone)'));
 assert.ok(run('listingTile(SAMPLE[0])').includes('demo-product-0.webp'));
 assert.ok(!run('listingTile(SAMPLE[0])').includes('marketFav:'));

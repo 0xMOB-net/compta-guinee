@@ -69,7 +69,7 @@ def check_footer(p,label):
     assert v["r"]["left"]>=0 and v["r"]["right"]<=v["w"],v
     for b in v["buttons"]: assert b["width"]>=44 and b["height"]>=44,b
     p.evaluate("window.scrollTo({top:document.scrollingElement.scrollHeight,behavior:'instant'})")
-    p.wait_for_function("document.scrollingElement.scrollHeight-document.scrollingElement.clientHeight-document.scrollingElement.scrollTop<=2")
+    p.wait_for_function("()=>document.scrollingElement.scrollHeight-document.scrollingElement.clientHeight-document.scrollingElement.scrollTop<=2")
     end=p.evaluate("()=>({card:document.querySelector('.market-card:last-child').getBoundingClientRect().toJSON(),footer:document.querySelector('.mobile-nav').getBoundingClientRect().toJSON()})")
     assert end["card"]["bottom"]<=end["footer"]["top"]+2,end
     p.evaluate("window.scrollTo({top:0,behavior:'instant'})")
@@ -180,13 +180,13 @@ def check_browser(browser,label,viewport,full=False):
     expect(p.locator(".market-card-cta")).to_have_count(0)
     if label=="Ordinateur":
         p.set_viewport_size({"width":390,"height":844})
-        p.wait_for_function("getComputedStyle(document.querySelector('#marketResults .market-catalogue')).gridTemplateColumns.split(' ').length===2")
+        p.wait_for_function("()=>getComputedStyle(document.querySelector('#marketResults .market-catalogue')).gridTemplateColumns.split(' ').length===2")
         width(p)
         p.set_viewport_size({"width":900,"height":800})
-        p.wait_for_function("getComputedStyle(document.querySelector('#marketResults .market-catalogue')).gridTemplateColumns.split(' ').length===3")
+        p.wait_for_function("()=>getComputedStyle(document.querySelector('#marketResults .market-catalogue')).gridTemplateColumns.split(' ').length===3")
         width(p)
         p.set_viewport_size(viewport)
-        p.wait_for_function("getComputedStyle(document.querySelector('#marketResults .market-catalogue')).gridTemplateColumns.split(' ').length===5")
+        p.wait_for_function("()=>getComputedStyle(document.querySelector('#marketResults .market-catalogue')).gridTemplateColumns.split(' ').length===5")
         p.locator(".market-picture").first.focus()
         assert p.locator(".market-picture").first.evaluate("el=>el===document.activeElement")
     if full:
@@ -307,7 +307,7 @@ def check_gallery(browser, legacy=False):
     ctx.route("**/*",mock)
     p=ctx.new_page();p.set_default_timeout(12000);errors=[];p.on("pageerror",lambda e: errors.append(str(e)))
     p.goto(SITE+"/",wait_until="domcontentloaded")
-    p.wait_for_function("galleryAvailable === "+("false" if legacy else "true"))
+    p.wait_for_function("()=>galleryAvailable === "+("false" if legacy else "true"))
     identity(p,A);p.evaluate("publishForm()")
     p.locator("#f_title").fill("Article galerie test");p.locator("#f_price").fill("15000")
     expect(p.locator("#f_seller_name")).to_have_value("Vendeur test");expect(p.locator("#f_public_phone")).to_have_value("224620000000")

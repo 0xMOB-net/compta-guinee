@@ -68,10 +68,14 @@ def check_footer(p,label):
     assert v["position"]=="fixed" and v["r"]["bottom"]<=v["h"] and v["r"]["bottom"]>v["h"]-30,v
     assert v["r"]["left"]>=0 and v["r"]["right"]<=v["w"],v
     for b in v["buttons"]: assert b["width"]>=44 and b["height"]>=44,b
-    p.evaluate("window.scrollTo({top:document.scrollingElement.scrollHeight,behavior:'instant'})")
-    p.wait_for_function("()=>document.scrollingElement.scrollHeight-document.scrollingElement.clientHeight-document.scrollingElement.scrollTop<=2")
-    end=p.evaluate("()=>({card:document.querySelector('.market-card:last-child').getBoundingClientRect().toJSON(),footer:document.querySelector('.mobile-nav').getBoundingClientRect().toJSON()})")
+    # Scroll to the last card, not to a presumed layout-viewport maximum:
+    # emulated mobile Chromium uses separate layout/visual scroll coordinates.
+    last=p.locator(".market-card").last
+    last.scroll_into_view_if_needed()
+    last.evaluate("el=>el.scrollIntoView({block:'end',behavior:'instant'})")
+    end=p.evaluate("()=>({card:document.querySelector('.market-card:last-child').getBoundingClientRect().toJSON(),footer:document.querySelector('.mobile-nav').getBoundingClientRect().toJSON(),scrollY,innerHeight,padding:getComputedStyle(document.querySelector('.main')).paddingBottom})")
     assert end["card"]["bottom"]<=end["footer"]["top"]+2,end
+    assert end["card"]["bottom"]>0,end
     p.evaluate("window.scrollTo({top:0,behavior:'instant'})")
     # Favorites update only their own control: do not recreate product images.
     p.evaluate("window.qaCover=document.querySelector('.market-cover-image')")
@@ -492,12 +496,22 @@ try:
     with sync_playwright() as pw:
         exe=os.getenv("QA_CHROMIUM") or None
         browser=pw.chromium.launch(executable_path=exe,args=["--no-sandbox"])
+        # Report all independent scenarios in one run rather than masking later failures.
+        import traceback
+        failures=[]
+        def scenario(label,fn,*args,**kwargs):
+            try: fn(*args,**kwargs)
+            except Exception:
+                failures.append(label)
+                print("FAIL scenario:",label,flush=True)
+                traceback.print_exc()
         for label,w,h,full in [("Petit Android",320,700,False),("Android",360,800,False),("iPhone simulé Chromium",390,844,True),("Ordinateur",1280,900,False)]:
-            check_browser(browser,label,{"width":w,"height":h},full)
-        check_seller_profile(browser)
-        check_gallery(browser)
-        check_gallery(browser, legacy=True)
-        check_store_chat(browser)
+            scenario(label,check_browser,browser,label,{"width":w,"height":h},full)
+        scenario("Compte vendeur",check_seller_profile,browser)
+        scenario("Galerie",check_gallery,browser)
+        scenario("Galerie historique",check_gallery,browser,legacy=True)
+        scenario("Boutique, messagerie et commandes",check_store_chat,browser)
         browser.close()
+        assert not failures,"Scénarios échoués : "+", ".join(failures)
 finally: server.shutdown()
 

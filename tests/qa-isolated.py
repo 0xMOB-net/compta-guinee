@@ -57,6 +57,58 @@ def width(p):
 def identity(p,id):
     p.evaluate("""id=>sessionSet(id?{access_token:'synthetic',refresh_token:'synthetic',expires_at:Math.floor(Date.now()/1000)+3600,user:{id,email:'qa@example.invalid',user_metadata:{madina_profile:{name:'Vendeur test',phone:'224620000000',city:'Conakry'}}}}:null,false)""",id)
     p.evaluate("render()")
+def check_footer(p,label):
+    nav=p.locator(".mobile-nav")
+    expect(nav).to_be_visible()
+    expect(nav.locator("button")).to_have_count(5)
+    assert nav.locator("button > span:last-child").all_text_contents()==["Accueil","Favoris","Publier","Messages","Profil"]
+    expect(nav.locator('[aria-current="page"]')).to_have_count(1)
+    expect(nav.locator('[aria-current="page"]')).to_contain_text("Accueil")
+    v=nav.evaluate("el=>({r:el.getBoundingClientRect().toJSON(),position:getComputedStyle(el).position,buttons:[...el.querySelectorAll('button')].map(b=>b.getBoundingClientRect().toJSON()),h:innerHeight,w:innerWidth})")
+    assert v["position"]=="fixed" and v["r"]["bottom"]<=v["h"] and v["r"]["bottom"]>v["h"]-30,v
+    assert v["r"]["left"]>=0 and v["r"]["right"]<=v["w"],v
+    for b in v["buttons"]: assert b["width"]>=44 and b["height"]>=44,b
+    p.evaluate("window.scrollTo(0,document.documentElement.scrollHeight)")
+    end=p.locator(".market-card").last.bounding_box()
+    assert end["y"]+end["height"]<=nav.bounding_box()["y"]+2,(end,nav.bounding_box())
+    p.evaluate("window.scrollTo(0,0)")
+    # Favorites update only their own control: do not recreate product images.
+    p.evaluate("window.qaCover=document.querySelector('.market-cover-image')")
+    act(p,"marketFav:"+DATA[0]["id"])
+    assert p.evaluate("window.qaCover===document.querySelector('.market-cover-image')")
+    expect(p.locator(".market-favorite").first).to_have_attribute("aria-pressed","true")
+    nav.locator('[data-action="browse:favoris"]').click()
+    expect(p.locator(".market-card")).to_have_count(1)
+    expect(nav.locator('[aria-current="page"]')).to_contain_text("Favoris")
+    act(p,"marketFav:"+DATA[0]["id"])
+    expect(p.locator(".market-card")).to_have_count(0)
+    nav.locator('[data-action="browse:annonces"]').click();ready(p)
+    expect(nav.locator('[aria-current="page"]')).to_contain_text("Accueil")
+    # The market, storefronts and guest account remain distinct.
+    p.locator(".madina-header-shops").click()
+    expect(p.locator(".market-results-head h2")).to_contain_text("Les boutiques")
+    expect(p.locator(".market-card")).to_have_count(0)
+    expect(p.locator("#marketSearch")).to_have_count(1)
+    nav.locator('[data-action="chatInbox"]').click()
+    expect(p.locator(".market-account-signin")).to_be_visible()
+    expect(nav.locator('[aria-current="page"]')).to_contain_text("Messages")
+    expect(nav.locator('[data-nav-unread]')).to_be_hidden()
+    nav.locator('[data-action="marketPublish"]').click()
+    expect(p.locator('[role="dialog"]')).to_be_visible();act(p,"close")
+    nav.locator('[data-nav="marketAccount"]').click()
+    expect(nav.locator('[aria-current="page"]')).to_contain_text("Profil")
+    act(p,"privateNav")
+    expect(p.locator("body")).not_to_have_class(re.compile(r"public-mode"))
+    assert nav.locator("button > span:last-child").all_text_contents()==["Accueil","Stock","Vente","Bilans","Plus"]
+    for route,label_text in [("products","Stock"),("reports","Bilans"),("settings","Plus")]:
+        nav.locator('[data-nav="'+route+'"]').click();expect(nav.locator('[aria-current="page"]')).to_contain_text(label_text);width(p)
+    expect(p.locator(".app-version")).to_contain_text("15.0.0")
+    p.locator(".top-market").click();ready(p)
+    expect(p.locator("body")).to_have_class(re.compile(r"public-mode"))
+    expect(nav.locator('[aria-current="page"]')).to_contain_text("Accueil")
+    width(p)
+    print("PASS navigation V15", label, "cinq cibles accessibles, pied flottant, aucune superposition, favoris directs, boutiques, messages, publication, profil, espace privé et retour", flush=True)
+
 def check_browser(browser,label,viewport,full=False):
     ctx=browser.new_context(viewport=viewport,service_workers="block",is_mobile=label!="Ordinateur",has_touch=label!="Ordinateur")
     ctx.route("**/*",route)
@@ -98,6 +150,7 @@ def check_browser(browser,label,viewport,full=False):
         expect(p.locator(".market-card")).to_have_count(25)
         assert "demo=" not in p.url
         print("PASS démonstration enrichie", label, "28 images, recherche, catégories, location, ville, retour au vrai marché", flush=True)
+        check_footer(p,label)
     expect(p.locator("#marketResults .market-catalogue")).to_be_visible()
     columns=p.locator("#marketResults .market-catalogue").evaluate("el=>getComputedStyle(el).gridTemplateColumns.split(' ').length")
     assert columns==(5 if label=="Ordinateur" else 2),(label,columns)
@@ -392,12 +445,16 @@ def check_store_chat(browser):
     assert p.evaluate("marketRows.map(x=>x.id)")==before
     p.goto(SITE+"/?boutique="+shop["id"],wait_until="domcontentloaded")
     expect(p.locator("#shopCatalogResults .market-card")).to_have_count(24)
-    p.evaluate("closeModal()");identity(p,A);p.evaluate("chatInbox()")
+    p.evaluate("closeModal()");identity(p,A)
+    expect(p.locator(".mobile-nav [data-nav-unread]")).to_have_text("1")
+    expect(p.locator(".mobile-nav [data-nav-unread]")).to_be_visible()
+    p.locator('.mobile-nav [data-action="chatInbox"]').click()
     expect(p.locator(".chat-row")).to_have_count(2)
     act(p,"chatFilter:unread");expect(p.locator(".chat-row")).to_have_count(1)
     act(p,"chatFilter:all");p.locator("#chatSearch").fill("Beta");expect(p.locator(".chat-row")).to_have_count(1)
     p.locator("#chatSearch").fill("");expect(p.locator(".chat-row")).to_have_count(2)
     act(p,"chatOpen:"+conv[0]["id"]);expect(p.locator("#chatBody")).to_be_visible()
+    expect(p.locator(".mobile-nav [data-nav-unread]")).to_be_hidden()
     act(p,"chatQuick:available");assert "disponible" in p.locator("#chatBody").input_value() and not posts
     p.locator("#chatBody").fill("Mon message");act(p,"chatQuick:place");expect(p.locator("#chatBody")).to_have_value("Mon message")
     p.evaluate("render()");expect(p.locator("#chatBody")).to_have_value("Mon message")
@@ -410,6 +467,7 @@ def check_store_chat(browser):
     assert len(posts)==2 and posts[0]==posts[1] and len(messages[conv[0]["id"]])==2
     p.locator("#chatBody").fill("Texte privé");identity(p,B)
     assert p.evaluate("chatDraftTexts.size===0 && chatRetryIds.size===0")
+    expect(p.locator(".mobile-nav [data-nav-unread]")).to_be_hidden()
     identity(p,A);p.evaluate("browseMarket('annonces')");ready(p)
     p.evaluate("action('v9Data')");expect(p.locator(".market-card img")).to_have_count(0);p.evaluate("action('v9Data')")
     p.evaluate("listingDetail("+json.dumps(DATA[0]["id"])+")")

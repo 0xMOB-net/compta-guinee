@@ -1,4 +1,4 @@
-# Madina Marché — V14.2.0 (pilote public)
+# Madina Marché — V15.0.0 (pilote public)
 [Ouvrir l'application](https://0xmob-net.github.io/compta-guinee/)
 
 PWA en français et francs guinéens (FG), installable depuis le navigateur Android/iOS.
@@ -124,3 +124,10 @@ La V10 est préparée pour un lancement pilote public après validation de la CI
 
 - 28 annonces fictives sur huit catégories et plusieurs villes guinéennes, avec 20 nouveaux visuels WebP générés. Les catégories sont mêlées par défaut pour tester la diversité du marché ; recherche locale (ville incluse), tri, filtres, locations et prestations sont disponibles. Aucun changement de données ou de schéma Supabase.
 - Images optimisées, chargement différé et cache à la consultation : les visiteurs du vrai marché ne téléchargent pas les images de démonstration. Tests des 28 visuels et filtres sur trois largeurs mobiles.
+
+## V15 — Navigation mobile et cohérence
+
+- Barre mobile flottante et compacte : Accueil, Favoris, Publier, Messages, Profil. Recherche unique en haut du marché, accès Boutiques sans compte, barre distincte pour la gestion privée.
+- Badge de conversations non lues basé sur le compte connecté et les conversations chargées (signal + si la liste est partielle), réactualisé à intervalle modéré seulement lorsqu’une page publique est visible et connectée. Aucun message conservé sur disque.
+- Mise à jour du cœur ciblée sans reconstruire toute la grille, rafraîchissement DOM évité si le catalogue est identique, invalidation des requêtes obsolètes, prise en compte du clavier virtuel, zones sûres et préférence de mouvement réduit.
+- Pas de migration Supabase. Tests de navigation, alignement, accès public/privé, non-régression des annonces, messages, commandes, gestion, reçus et catalogue de démonstration.

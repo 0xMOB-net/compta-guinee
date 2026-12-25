@@ -6,7 +6,7 @@ const MSG_FIELDS="id,sender_id,body,created_at";
 let chatOwner=null,chatRows=[],chatReads={},chatSelected=null,chatDraft=null,chatMessages=[],chatBlocks=[],chatBusy=false,chatSending=false,chatError="",chatThreadError="",chatHasMore=false,chatSeq=0,chatThreadSeq=0,chatOffset=0,chatMore=false,chatPending=null;
 // Volatile drafts and retry IDs: never written to browser storage.
 const chatDraftTexts=new Map(),chatRetryIds=new Map();
-let chatSearch="",chatUnreadOnly=false,chatOpenSeq=0,chatSendSeq=0,chatViewEpoch=0;
+let chatLastRefresh=0,chatSearch="",chatUnreadOnly=false,chatOpenSeq=0,chatSendSeq=0,chatViewEpoch=0;
 function chatDraftKey(){return chatSelected?.id|| (chatDraft?.listing_id?"listing:"+chatDraft.listing_id:"")}
 function chatDraftText(){return chatDraftTexts.get(chatDraftKey())||""}
 function chatRememberText(text,key=chatDraftKey()){if(!key||!loginId())return;if(text)chatDraftTexts.set(key,String(text).slice(0,1000));else chatDraftTexts.delete(key);while(chatDraftTexts.size>50)chatDraftTexts.delete(chatDraftTexts.keys().next().value)}
@@ -18,7 +18,11 @@ function chatNetworkStatus(){return navigator.onLine?"":'<div class="notice warn
 const chatTime=v=>new Date(v).toLocaleString("fr-FR",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit",timeZone:"Africa/Conakry"});
 const chatOther=c=>c.buyer_id===loginId()?c.seller_name:c.buyer_name;
 const chatUnread=c=>Boolean(c.last_sender&&c.last_sender!==loginId()&&(!chatReads[c.id]||new Date(chatReads[c.id])<new Date(c.last_at)));
-function clearChat(){chatOwner=null;chatRows=[];chatReads={};chatSelected=null;chatDraft=null;chatMessages=[];chatBlocks=[];chatError=chatThreadError="";chatBusy=chatSending=chatHasMore=chatMore=false;chatOffset=0;chatPending=null;chatSeq++;chatThreadSeq++;chatOpenSeq++;chatSendSeq++;chatViewEpoch++;chatSearch="";chatUnreadOnly=false;chatDraftTexts.clear();chatRetryIds.clear();}
+function clearChat(){chatLastRefresh=0;chatOwner=null;chatRows=[];chatReads={};chatSelected=null;chatDraft=null;chatMessages=[];chatBlocks=[];chatError=chatThreadError="";chatBusy=chatSending=chatHasMore=chatMore=false;chatOffset=0;chatPending=null;chatSeq++;chatThreadSeq++;chatOpenSeq++;chatSendSeq++;chatViewEpoch++;chatSearch="";chatUnreadOnly=false;chatDraftTexts.clear();chatRetryIds.clear();if(typeof refreshNavUnread==="function")refreshNavUnread();}
+function chatNavUnread(){const owner=loginId();return owner&&chatOwner===owner?{count:chatRows.filter(chatUnread).length,more:chatMore}:{count:0,more:false}}
+// Low-frequency checks while the public market is visible; no guest requests,
+// no background polling of private messages and no client-side persistence.
+function chatMaybeRefreshNav(force=false){if(!loginId()||page==="messages"||!isPublicPage(page)||!navigator.onLine||document.visibilityState==="hidden"||chatBusy)return;if(!force&&chatOwner===loginId()&&Date.now()-chatLastRefresh<60000)return;chatLoadInbox()}
 function chatInboxHTML(){
  const error=chatError?'<div class="notice warn">'+esc(chatError)+' '+btn("Réessayer","chatReload","small")+'</div>':"";
  const rows=chatFilteredRows();
@@ -50,7 +54,7 @@ function chatPage(){
  }
  return '<div class="chat-inbox-head">'+heading("Messages","")+'<button type="button" class="btn small" data-action="chatReload" aria-label="Actualiser">'+ic("swap")+'</button></div>'+chatNetworkStatus()+chatInboxControls()+'<div id="chatInbox">'+chatInboxHTML()+'</div>';
 }
-function chatDrawInbox(){if(page==="messages"&&$("#chatInbox")){$("#chatInbox").innerHTML=chatInboxHTML();const count=$("#chatUnreadCount");if(count){const n=chatRows.filter(chatUnread).length;count.textContent=n?"("+n+(chatMore?"+":"")+")":""}document.querySelectorAll(".chat-filter-tab").forEach(button=>button.setAttribute("aria-pressed",String((button.dataset.action==="chatFilter:unread")===chatUnreadOnly)))}}
+function chatDrawInbox(){if(typeof refreshNavUnread==="function")refreshNavUnread();if(page==="messages"&&$("#chatInbox")){$("#chatInbox").innerHTML=chatInboxHTML();const count=$("#chatUnreadCount");if(count){const n=chatRows.filter(chatUnread).length;count.textContent=n?"("+n+(chatMore?"+":"")+")":""}document.querySelectorAll(".chat-filter-tab").forEach(button=>button.setAttribute("aria-pressed",String((button.dataset.action==="chatFilter:unread")===chatUnreadOnly)))}}
 function chatDrawThread(bottom=false){
  if(page!=="messages"||!$("#chatHistory"))return;
  const el=$("#chatHistory"),nearBottom=el.scrollHeight-el.scrollTop-el.clientHeight<100,oldTop=el.scrollTop,oldHeight=el.scrollHeight;
@@ -60,16 +64,17 @@ function chatDrawThread(bottom=false){
 }
 async function chatLoadInbox(more=false){
  if(!loginId()||more&&(chatBusy||!chatMore))return;
- const owner=loginId(),seq=++chatSeq;
+ const owner=loginId(),seq=++chatSeq;chatLastRefresh=Date.now();
  if(chatOwner!==owner){chatRows=[];chatReads={};chatOwner=owner;chatOffset=0;chatMore=false}
  if(!navigator.onLine){chatBusy=false;chatError="Connexion nécessaire pour actualiser.";chatDrawInbox();return}
  const limit=more?40:Math.min(200,Math.max(40,chatOffset)),offset=more?chatOffset:0;
  chatBusy=true;chatError="";chatDrawInbox();
  try{
-  const rows=await rest("cg_conversations",{select:CHAT_FIELDS,order:"last_at.desc,id.desc",limit:String(limit),offset:String(offset)},{auth:true});
+  const response=await rest("cg_conversations",{select:CHAT_FIELDS,order:"last_at.desc,id.desc",limit:String(limit),offset:String(offset)},{auth:true});
   if(seq!==chatSeq||owner!==loginId())return;
+  const rows=response.filter(c=>c.buyer_id===owner||c.seller_id===owner);
   chatRows=more?[...new Map([...chatRows,...rows].map(c=>[c.id,c])).values()]:rows;
-  chatOffset=offset+rows.length;chatMore=rows.length===limit;
+  chatOffset=offset+response.length;chatMore=response.length===limit;
   if(chatRows.length){
    const parts=chatRows.slice(0,200).map(c=>c.id);
    try{const read=await rest("cg_chat_reads",{select:"conversation_id,read_at",conversation_id:"in.("+parts.join(",")+")"},{auth:true});if(seq!==chatSeq||owner!==loginId())return;chatReads={...chatReads,...Object.fromEntries(read.map(r=>[r.conversation_id,r.read_at]))}}catch{}
@@ -87,7 +92,7 @@ async function chatMarkRead(c,last){
    try{rows=await rest("cg_chat_reads",{select:"read_at"},{auth:true,method:"POST",body:{...payload,conversation_id:c.id},headers:{Prefer:"return=representation"}})}
    catch(e){if(e.status!==409)throw e;rows=await rest("cg_chat_reads",params,{auth:true,method:"PATCH",body:payload,headers:{Prefer:"return=representation"}})}
   }
-  if(owner===loginId()&&rows?.length)chatReads[c.id]=rows[0].read_at;
+  if(owner===loginId()&&rows?.length){chatReads[c.id]=rows[0].read_at;if(typeof refreshNavUnread==="function")refreshNavUnread();}
  }catch{} // read marker is optional; do not hide messages if it fails.
 }
 async function chatLoadThread(older=false){
@@ -196,4 +201,6 @@ function chatRouteLoad(){if(!loginId())return;if(chatOwner!==loginId()){chatRows
 document.addEventListener("input",e=>{if(e.target.id==="chatBody")chatRememberText(e.target.value);if(e.target.id==="chatSearch"){chatSearch=e.target.value;chatDrawInbox()}});
 document.addEventListener("submit",e=>{if(e.target.id!=="chatComposer")return;e.preventDefault();chatSend()});
 setInterval(()=>{if(page==="messages"&&loginId()&&navigator.onLine&&document.visibilityState!=="hidden"&&!chatSending){if(chatSelected)chatLoadThread();else if(!chatDraft&&!chatBusy)chatLoadInbox()}},12000);
-document.addEventListener("visibilitychange",()=>{if(page==="messages"&&document.visibilityState==="visible"&&navigator.onLine)chatRouteLoad()});
+setInterval(()=>chatMaybeRefreshNav(),60000);
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState!=="visible"||!navigator.onLine)return;if(page==="messages")chatRouteLoad();else chatMaybeRefreshNav()});
+

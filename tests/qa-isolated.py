@@ -52,13 +52,70 @@ def route(r):
 def act(p,a): p.locator('[data-action="'+a+'"]:visible').first.click()
 def ready(p): expect(p.locator(".market-card").first).to_be_visible(timeout=12000)
 def width(p):
-    v=p.evaluate("({w:innerWidth, scroll:document.documentElement.scrollWidth})")
+    v=p.evaluate("()=>({w:innerWidth, scroll:document.documentElement.scrollWidth, client:document.documentElement.clientWidth, overflow:[...document.querySelectorAll('body *')].filter(e=>e.getBoundingClientRect().right>innerWidth+2&&!e.closest('.market-categories')).slice(0,12).map(e=>[e.tagName,e.className?.baseVal??e.className,e.getBoundingClientRect().right])})")
     assert v["scroll"]<=v["w"]+2,v
 def identity(p,id):
     p.evaluate("""id=>sessionSet(id?{access_token:'synthetic',refresh_token:'synthetic',expires_at:Math.floor(Date.now()/1000)+3600,user:{id,email:'qa@example.invalid',user_metadata:{madina_profile:{name:'Vendeur test',phone:'224620000000',city:'Conakry'}}}}:null,false)""",id)
     p.evaluate("render()")
+def check_footer(p,label):
+    nav=p.locator(".mobile-nav")
+    expect(nav).to_be_visible()
+    expect(nav.locator("button")).to_have_count(5)
+    assert nav.locator("button > span:last-child").all_text_contents()==["Accueil","Favoris","Publier","Messages","Profil"]
+    expect(nav.locator('[aria-current="page"]')).to_have_count(1)
+    expect(nav.locator('[aria-current="page"]')).to_contain_text("Accueil")
+    v=nav.evaluate("el=>({r:el.getBoundingClientRect().toJSON(),position:getComputedStyle(el).position,buttons:[...el.querySelectorAll('button')].map(b=>b.getBoundingClientRect().toJSON()),h:innerHeight,w:innerWidth})")
+    assert v["position"]=="fixed" and v["r"]["bottom"]<=v["h"] and v["r"]["bottom"]>v["h"]-30,v
+    assert v["r"]["left"]>=0 and v["r"]["right"]<=v["w"],v
+    for b in v["buttons"]: assert b["width"]>=44 and b["height"]>=44,b
+    # Scroll to the last card, not to a presumed layout-viewport maximum:
+    # emulated mobile Chromium uses separate layout/visual scroll coordinates.
+    last=p.locator(".market-card").last
+    last.scroll_into_view_if_needed()
+    last.evaluate("el=>el.scrollIntoView({block:'end',behavior:'instant'})")
+    end=p.evaluate("()=>({card:document.querySelector('.market-card:last-child').getBoundingClientRect().toJSON(),footer:document.querySelector('.mobile-nav').getBoundingClientRect().toJSON(),scrollY,innerHeight,padding:getComputedStyle(document.querySelector('.main')).paddingBottom})")
+    assert end["card"]["bottom"]<=end["footer"]["top"]+2,end
+    assert end["card"]["bottom"]>0,end
+    p.evaluate("window.scrollTo({top:0,behavior:'instant'})")
+    # Favorites update only their own control: do not recreate product images.
+    p.evaluate("window.qaCover=document.querySelector('.market-cover-image')")
+    act(p,"marketFav:"+DATA[0]["id"])
+    assert p.evaluate("window.qaCover===document.querySelector('.market-cover-image')")
+    expect(p.locator(".market-favorite").first).to_have_attribute("aria-pressed","true")
+    nav.locator('[data-action="browse:favoris"]').click()
+    expect(p.locator(".market-card")).to_have_count(1)
+    expect(nav.locator('[aria-current="page"]')).to_contain_text("Favoris")
+    act(p,"marketFav:"+DATA[0]["id"])
+    expect(p.locator(".market-card")).to_have_count(0)
+    nav.locator('[data-action="browse:annonces"]').click();ready(p)
+    expect(nav.locator('[aria-current="page"]')).to_contain_text("Accueil")
+    # The market, storefronts and guest account remain distinct.
+    p.locator(".madina-header-shops").click()
+    expect(p.locator(".market-results-head h2")).to_contain_text("Les boutiques")
+    expect(p.locator(".market-card")).to_have_count(0)
+    expect(p.locator("#marketSearch")).to_have_count(1)
+    nav.locator('[data-action="chatInbox"]').click()
+    expect(p.locator(".market-account-signin")).to_be_visible()
+    expect(nav.locator('[aria-current="page"]')).to_contain_text("Messages")
+    expect(nav.locator('[data-nav-unread]')).to_be_hidden()
+    nav.locator('[data-action="marketPublish"]').click()
+    expect(p.locator('[role="dialog"]')).to_be_visible();act(p,"close")
+    nav.locator('[data-nav="marketAccount"]').click()
+    expect(nav.locator('[aria-current="page"]')).to_contain_text("Profil")
+    act(p,"privateNav")
+    expect(p.locator("body")).not_to_have_class(re.compile(r"public-mode"))
+    assert nav.locator("button > span:last-child").all_text_contents()==["Accueil","Stock","Vente","Bilans","Plus"]
+    for route,label_text in [("products","Stock"),("reports","Bilans"),("settings","Plus")]:
+        nav.locator('[data-nav="'+route+'"]').click();expect(nav.locator('[aria-current="page"]')).to_contain_text(label_text);width(p)
+    expect(p.locator(".app-version")).to_contain_text("15.0.0")
+    p.locator(".top-market").click();ready(p)
+    expect(p.locator("body")).to_have_class(re.compile(r"public-mode"))
+    expect(nav.locator('[aria-current="page"]')).to_contain_text("Accueil")
+    width(p)
+    print("PASS navigation V15", label, "cinq cibles accessibles, pied flottant, aucune superposition, favoris directs, boutiques, messages, publication, profil, espace privé et retour", flush=True)
+
 def check_browser(browser,label,viewport,full=False):
-    ctx=browser.new_context(viewport=viewport,service_workers="block",is_mobile=label!="Ordinateur",has_touch=label!="Ordinateur")
+    ctx=browser.new_context(viewport=viewport,screen=viewport,device_scale_factor=1,service_workers="block",is_mobile=label=="iPhone simulé Chromium",has_touch=label!="Ordinateur")
     ctx.route("**/*",route)
     p=ctx.new_page(); p.set_default_timeout(10000)
     errors=[];p.on("pageerror",lambda e: errors.append(str(e)))
@@ -98,6 +155,7 @@ def check_browser(browser,label,viewport,full=False):
         expect(p.locator(".market-card")).to_have_count(25)
         assert "demo=" not in p.url
         print("PASS démonstration enrichie", label, "28 images, recherche, catégories, location, ville, retour au vrai marché", flush=True)
+        check_footer(p,label)
     expect(p.locator("#marketResults .market-catalogue")).to_be_visible()
     columns=p.locator("#marketResults .market-catalogue").evaluate("el=>getComputedStyle(el).gridTemplateColumns.split(' ').length")
     assert columns==(5 if label=="Ordinateur" else 2),(label,columns)
@@ -126,13 +184,13 @@ def check_browser(browser,label,viewport,full=False):
     expect(p.locator(".market-card-cta")).to_have_count(0)
     if label=="Ordinateur":
         p.set_viewport_size({"width":390,"height":844})
-        p.wait_for_function("getComputedStyle(document.querySelector('#marketResults .market-catalogue')).gridTemplateColumns.split(' ').length===2")
+        p.wait_for_function("()=>getComputedStyle(document.querySelector('#marketResults .market-catalogue')).gridTemplateColumns.split(' ').length===2")
         width(p)
         p.set_viewport_size({"width":900,"height":800})
-        p.wait_for_function("getComputedStyle(document.querySelector('#marketResults .market-catalogue')).gridTemplateColumns.split(' ').length===3")
+        p.wait_for_function("()=>getComputedStyle(document.querySelector('#marketResults .market-catalogue')).gridTemplateColumns.split(' ').length===3")
         width(p)
         p.set_viewport_size(viewport)
-        p.wait_for_function("getComputedStyle(document.querySelector('#marketResults .market-catalogue')).gridTemplateColumns.split(' ').length===5")
+        p.wait_for_function("()=>getComputedStyle(document.querySelector('#marketResults .market-catalogue')).gridTemplateColumns.split(' ').length===5")
         p.locator(".market-picture").first.focus()
         assert p.locator(".market-picture").first.evaluate("el=>el===document.activeElement")
     if full:
@@ -160,7 +218,7 @@ def check_browser(browser,label,viewport,full=False):
     ctx.close()
 def check_seller_profile(browser):
     """Isolate signup and profile writes in a synthetic local API, no production requests."""
-    ctx=browser.new_context(viewport={"width":360,"height":800},service_workers="block",is_mobile=True,has_touch=True)
+    ctx=browser.new_context(viewport={"width":390,"height":844},screen={"width":390,"height":844},device_scale_factor=1,service_workers="block",is_mobile=True,has_touch=True)
     user={"id":A,"email":"qa_profile@login.comptaguinee.invalid","user_metadata":{}}
     updates=[]
     def mock(r):
@@ -208,7 +266,7 @@ def check_seller_profile(browser):
     print("PASS création de compte, récupération simplifiée, profil vendeur sauvegardé et repris automatiquement",flush=True)
     width(p);ctx.close()
 def check_gallery(browser, legacy=False):
-    ctx=browser.new_context(viewport={"width":360,"height":800},service_workers="block",is_mobile=True,has_touch=True)
+    ctx=browser.new_context(viewport={"width":390,"height":844},screen={"width":390,"height":844},device_scale_factor=1,service_workers="block",is_mobile=True,has_touch=True)
     records={};files={};failed=[False];posts=[0]
     def mock(r):
         u=urlparse(r.request.url)
@@ -253,7 +311,7 @@ def check_gallery(browser, legacy=False):
     ctx.route("**/*",mock)
     p=ctx.new_page();p.set_default_timeout(12000);errors=[];p.on("pageerror",lambda e: errors.append(str(e)))
     p.goto(SITE+"/",wait_until="domcontentloaded")
-    p.wait_for_function("galleryAvailable === "+("false" if legacy else "true"))
+    p.wait_for_function("()=>galleryAvailable === "+("false" if legacy else "true"))
     identity(p,A);p.evaluate("publishForm()")
     p.locator("#f_title").fill("Article galerie test");p.locator("#f_price").fill("15000")
     expect(p.locator("#f_seller_name")).to_have_value("Vendeur test");expect(p.locator("#f_public_phone")).to_have_value("224620000000")
@@ -311,7 +369,7 @@ def check_gallery(browser, legacy=False):
     print("PASS galerie : 9 refusées, 8 compressées, couverture, retrait, brouillon, relance idempotente, navigation des photos, édition",flush=True)
     ctx.close()
 def check_store_chat(browser):
-    ctx=browser.new_context(viewport={"width":360,"height":800},service_workers="block",is_mobile=True,has_touch=True)
+    ctx=browser.new_context(viewport={"width":390,"height":844},screen={"width":390,"height":844},device_scale_factor=1,service_workers="block",is_mobile=True,has_touch=True)
     shop=dict(id=str(uuid.UUID(int=70001)),owner_id=SELLER,name="Boutique Alpha",category="Alimentation",city="Conakry",district="Madina",public_phone="224620000000",description="Vitrine de test",theme="green",visible=True)
     items=[dict(listing(10100+i),shop_id=shop["id"],title=("Article unique" if i==28 else "Article "+str(i)),image_path=None) for i in range(29)]
     conv=[dict(id=str(uuid.UUID(int=71000+i)),listing_id=DATA[i]["id"],buyer_id=A,seller_id=SELLER,listing_title="Article "+str(i),seller_name="Boutique "+("Alpha" if i==0 else "Beta"),buyer_name="Client",last_at="2026-12-01T10:00:00Z",created_at="2026-12-01T09:00:00Z",last_sender=SELLER,last_preview="Bonjour") for i in range(2)]
@@ -392,12 +450,16 @@ def check_store_chat(browser):
     assert p.evaluate("marketRows.map(x=>x.id)")==before
     p.goto(SITE+"/?boutique="+shop["id"],wait_until="domcontentloaded")
     expect(p.locator("#shopCatalogResults .market-card")).to_have_count(24)
-    p.evaluate("closeModal()");identity(p,A);p.evaluate("chatInbox()")
+    p.evaluate("closeModal()");identity(p,A)
+    expect(p.locator(".mobile-nav [data-nav-unread]")).to_have_text("1")
+    expect(p.locator(".mobile-nav [data-nav-unread]")).to_be_visible()
+    p.locator('.mobile-nav [data-action="chatInbox"]').click()
     expect(p.locator(".chat-row")).to_have_count(2)
     act(p,"chatFilter:unread");expect(p.locator(".chat-row")).to_have_count(1)
     act(p,"chatFilter:all");p.locator("#chatSearch").fill("Beta");expect(p.locator(".chat-row")).to_have_count(1)
     p.locator("#chatSearch").fill("");expect(p.locator(".chat-row")).to_have_count(2)
     act(p,"chatOpen:"+conv[0]["id"]);expect(p.locator("#chatBody")).to_be_visible()
+    expect(p.locator(".mobile-nav [data-nav-unread]")).to_be_hidden()
     act(p,"chatQuick:available");assert "disponible" in p.locator("#chatBody").input_value() and not posts
     p.locator("#chatBody").fill("Mon message");act(p,"chatQuick:place");expect(p.locator("#chatBody")).to_have_value("Mon message")
     p.evaluate("render()");expect(p.locator("#chatBody")).to_have_value("Mon message")
@@ -410,6 +472,7 @@ def check_store_chat(browser):
     assert len(posts)==2 and posts[0]==posts[1] and len(messages[conv[0]["id"]])==2
     p.locator("#chatBody").fill("Texte privé");identity(p,B)
     assert p.evaluate("chatDraftTexts.size===0 && chatRetryIds.size===0")
+    expect(p.locator(".mobile-nav [data-nav-unread]")).to_be_hidden()
     identity(p,A);p.evaluate("browseMarket('annonces')");ready(p)
     p.evaluate("action('v9Data')");expect(p.locator(".market-card img")).to_have_count(0);p.evaluate("action('v9Data')")
     p.evaluate("listingDetail("+json.dumps(DATA[0]["id"])+")")
@@ -433,12 +496,22 @@ try:
     with sync_playwright() as pw:
         exe=os.getenv("QA_CHROMIUM") or None
         browser=pw.chromium.launch(executable_path=exe,args=["--no-sandbox"])
+        # Report all independent scenarios in one run rather than masking later failures.
+        import traceback
+        failures=[]
+        def scenario(label,fn,*args,**kwargs):
+            try: fn(*args,**kwargs)
+            except Exception:
+                failures.append(label)
+                print("FAIL scenario:",label,flush=True)
+                traceback.print_exc()
         for label,w,h,full in [("Petit Android",320,700,False),("Android",360,800,False),("iPhone simulé Chromium",390,844,True),("Ordinateur",1280,900,False)]:
-            check_browser(browser,label,{"width":w,"height":h},full)
-        check_seller_profile(browser)
-        check_gallery(browser)
-        check_gallery(browser, legacy=True)
-        check_store_chat(browser)
+            scenario(label,check_browser,browser,label,{"width":w,"height":h},full)
+        scenario("Compte vendeur",check_seller_profile,browser)
+        scenario("Galerie",check_gallery,browser)
+        scenario("Galerie historique",check_gallery,browser,legacy=True)
+        scenario("Boutique, messagerie et commandes",check_store_chat,browser)
         browser.close()
+        assert not failures,"Scénarios échoués : "+", ".join(failures)
 finally: server.shutdown()
 

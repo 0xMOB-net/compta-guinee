@@ -183,7 +183,7 @@ async function logout(){
   if(loginId()&&navigator.onLine&&typeof runSync==="function")await runSync();
   if(loginId()&&typeof syncState!=="undefined"&&syncState.kind!=="synced"&&!confirm("Certaines données peuvent rester uniquement sur cet appareil. Vous pourrez les synchroniser à la prochaine connexion. Se déconnecter ?"))return;
   try{if(cgSession&&navigator.onLine)await cgFetch("/auth/v1/logout",{method:"POST",auth:true})}catch{}
-  sessionSet(null);ownShop=null;ownRows=[];marketPending=null;closeModal();navTo("market");toast("Déconnecté.");
+  sessionSet(null);ownShop=null;ownRows=[];marketPending=null;closeModal();browseMarket("annonces");toast("Déconnecté.");
 }
 // V14: one accessible cover, title, price and location per product. The CSS
 // grid keeps reading and keyboard order identical to the catalogue order.
@@ -320,7 +320,11 @@ function marketResults(rows){
   return '<div class="market-empty"><span class="market-empty-icon">'+ic("market")+'</span><h2>Le marché vous attend</h2><p>Publiez vos produits ou recherchez dans une catégorie.</p>'+btn("Publier une annonce","marketPublish","primary","plus")+'</div>';
 }
 function marketPage(){return marketBody()}
-function refreshMarketView(){if(page!=="market"||!$("#marketResults"))return;const applied=$("#marketApplied");if(applied)applied.innerHTML=marketActiveFilters();const base=marketSample?SAMPLE:marketRows;let rows=marketTab==="favoris"?base.filter(r=>marketFav.includes(r.id)):base;if(marketSample)rows=demoRows();$("#marketResults").innerHTML=marketResults(rows)}
+// Preserve already-rendered photos and focus when a background refresh yields
+// identical content. The weak map is scoped to the current DOM, not persistent.
+const marketMarkup=new WeakMap();
+function replaceMarketMarkup(node,html){if(!node||marketMarkup.get(node)===html)return;marketMarkup.set(node,html);if(node.innerHTML!==html)node.innerHTML=html}
+function refreshMarketView(){if(page!=="market"||!$("#marketResults"))return;replaceMarketMarkup($("#marketApplied"),marketActiveFilters());const base=marketSample?SAMPLE:marketRows;let rows=marketTab==="favoris"?base.filter(r=>marketFav.includes(r.id)):base;if(marketSample)rows=demoRows();replaceMarketMarkup($("#marketResults"),marketResults(rows))}
 
 // PostgREST ILIKE: escape SQL pattern metacharacters instead of deleting them.
 function marketTitleFilter(query){return "ilike.%"+query.trim().replace(/[\\%_*]/g,ch=>"\\"+ch)+"%"}
@@ -445,7 +449,7 @@ case"marketEdit":{const r=ownRows.find(x=>x.id===v);if(r)publishForm({},r);retur
 case"marketSold":updateListing(v,"sold");return;case"marketArchive":updateListing(v,"archived");return;case"marketRepublish":updateListing(v,"published");return;
 case"marketDetail":listingDetail(v);return;case"sampleDetail":listingDetail(v,true);return;case"marketShare":shareListing(v);return;case"marketReport":reportForm(v);return;case"shopView":shopView(v);return;case"shopEdit":shopForm();return;
 case"shopMore":shopCatalogLoad(shopCatalog,true);return;case"shopRetry":shopCatalogLoad(shopCatalog);return;case"shopShare":shareShop(v);return;case"marketRemove":marketRemoveFilter(v);return;
-case"marketFav":if(!UUID_RE.test(v))return;marketFav=marketFav.includes(v)?marketFav.filter(x=>x!==v):[...marketFav,v].slice(-100);if(!saveFavorites())toast("Favori non enregistré sur cet appareil.",true);if(marketTab==="favoris")loadMarket();else refreshMarketView();refreshShopFavorite(v);return;
+case"marketFav":if(!UUID_RE.test(v))return;marketFav=marketFav.includes(v)?marketFav.filter(x=>x!==v):[...marketFav,v].slice(-100);if(!saveFavorites())toast("Favori non enregistré sur cet appareil.",true);if(marketTab==="favoris")loadMarket();refreshShopFavorite(v);if(marketTab!=="favoris"&&page==="market"){const results=$("#marketResults");if(results)marketMarkup.set(results,marketResults(marketRows))}return;
 case"marketCat":marketCat=v==="all"?"":v;marketTab="annonces";render();loadMarket();return;case"marketTab":if(marketSample)setDemoMode(false);marketTab=v;render();loadMarket();return;
 case"marketFilters":marketFilterForm();return;case"marketSort":marketSortForm();return;case"marketFilterClear":marketResetAdvanced();closeModal();render();loadMarket();return;case"marketReset":resetMarketFilters();render();loadMarket();return;case"marketClear":marketQ="";if($("#marketSearch")){$("#marketSearch").value="";$("#marketSearch").focus()}if($(".market-clear"))$(".market-clear").hidden=true;clearTimeout(marketTimer);loadMarket();return;case"marketReload":loadMarket();return;case"marketMore":loadMarket(true);return;case"marketSample":setDemoMode(true);render();return;case"marketSampleOff":setDemoMode(false);render();loadMarket();return;
 case"sellerProfileEdit":listingContactForm();return;case"auth":authForm(v);return;case"logout":logout();return;case"ownReload":loadOwn();return;case"privateNav":closeModal();navTo("dashboard");return;case"rentalNav":closeModal();navTo("rentals");return;case"cloudSave":cloudSave();return;case"cloudRestore":cloudRestore();return;

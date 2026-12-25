@@ -185,7 +185,22 @@ async function logout(){
   try{if(cgSession&&navigator.onLine)await cgFetch("/auth/v1/logout",{method:"POST",auth:true})}catch{}
   sessionSet(null);ownShop=null;ownRows=[];marketPending=null;closeModal();navTo("market");toast("Déconnecté.");
 }
-function listingTile(r){const photo=photoUrl(r.image_path),sample=r.sample===true;return '<article class="market-card"><button class="market-picture" data-action="'+(sample?"sampleDetail:"+r.id:"marketDetail:"+r.id)+'" aria-label="'+esc(r.title)+'">'+(photo?'<img class="market-cover-image" loading="lazy" decoding="async" width="360" height="360" src="'+esc(photo)+'" alt="'+esc(r.title)+'">':'<span class="market-placeholder '+(sample?"sample":"")+'">'+ic(CATS.find(c=>c[0]===r.category)?.[1]||"box")+'</span>')+(r.kind==="location"||r.kind==="service"||r.condition==="occasion"?'<span class="listing-kind">'+esc(r.kind==="location"?"Location":r.kind==="service"?"Service":"Occasion")+'</span>':"")+(!sample&&Array.isArray(r.image_paths)&&r.image_paths.length>1?'<span class="market-photo-count">'+ic("camera")+' '+r.image_paths.length+'</span>':"")+'<span class="market-card-cta" aria-hidden="true">Voir l’annonce <span>→</span></span></button>'+(!sample?'<button class="market-favorite '+(marketFav.includes(r.id)?"selected":"")+'" data-action="marketFav:'+esc(r.id)+'" aria-label="'+(marketFav.includes(r.id)?"Retirer des favoris":"Ajouter aux favoris")+'" aria-pressed="'+marketFav.includes(r.id)+'">'+ic("heart")+'</button>':"")+'<button class="market-card-info" data-action="'+(sample?"sampleDetail:"+r.id:"marketDetail:"+r.id)+'"><strong>'+money(r.price).replace(/ FG$/," GNF")+(r.price_unit?' <small>/ '+esc(r.price_unit)+'</small>':"")+'</strong><b>'+esc(r.title)+'</b><span>'+ic("pin")+' '+esc([r.city,r.district].filter(Boolean).join(" · "))+'</span><small>'+esc(r.seller_name)+(sample?" · Démo":"")+'</small></button></article>'}
+// V14: one accessible cover, title, price and location per product. The CSS
+// grid keeps reading and keyboard order identical to the catalogue order.
+function listingTile(r){
+  const photo=photoUrl(r.image_path),sample=r.sample===true;
+  const action=(sample?"sampleDetail:":"marketDetail:")+esc(r.id);
+  const favorite=marketFav.includes(r.id);
+  const kind=r.kind==="location"?"Location":r.kind==="service"?"Service":r.condition==="occasion"?"Occasion":"";
+  const location=[r.city,r.district].filter(Boolean).join(" · ");
+  return '<article class="market-card">'+
+    '<button type="button" class="market-picture" data-action="'+action+'" aria-label="'+esc(r.title)+'">'+
+    (photo?'<img class="market-cover-image" loading="lazy" decoding="async" width="360" height="450" src="'+esc(photo)+'" alt="'+esc(r.title)+'">':'<span class="market-placeholder '+(sample?"sample":"")+'">'+ic(CATS.find(c=>c[0]===r.category)?.[1]||"box")+'</span>')+
+    (kind?'<span class="listing-kind">'+kind+'</span>':"")+
+    (!sample&&Array.isArray(r.image_paths)&&r.image_paths.length>1?'<span class="market-photo-count">'+ic("camera")+' '+r.image_paths.length+'</span>':"")+'</button>'+
+    (!sample?'<button type="button" class="market-favorite '+(favorite?"selected":"")+'" data-action="marketFav:'+esc(r.id)+'" aria-label="'+(favorite?"Retirer des favoris":"Ajouter aux favoris")+'" aria-pressed="'+favorite+'">'+ic("heart")+'</button>':"")+
+    '<button type="button" class="market-card-info" data-action="'+action+'"><b>'+esc(r.title)+'</b><strong>'+money(r.price).replace(/ FG$/," GNF")+(r.price_unit?' <small>/ '+esc(r.price_unit)+'</small>':"")+'</strong><span>'+ic("pin")+' '+esc(location)+'</span><small>'+esc(r.seller_name)+(sample?" · Démo":"")+'</small></button></article>'
+}
 const SAMPLE=[{id:"s1",title:"Mayonnaise 500 g – carton de 12",price:190000,price_unit:"carton",city:"Conakry",district:"Madina",category:"Alimentation",condition:"neuf",kind:"vente",seller_name:"Exemple grossiste",sample:true,description:"Annonce fictive : carton de 12 pots."},{id:"s2",title:"Appartement 2 chambres",price:1800000,price_unit:"mois",city:"Dubréka",district:"",category:"Immobilier",condition:"non_applicable",kind:"location",seller_name:"Exemple immobilier",sample:true,description:"Annonce fictive de location."},{id:"s3",title:"Téléphone d’occasion",price:850000,price_unit:"",city:"Kindia",district:"",category:"Électronique",condition:"occasion",kind:"vente",seller_name:"Exemple particulier",sample:true,description:"Annonce fictive d'un appareil d'occasion."}];
 function marketBody(){
   const base=marketSample?SAMPLE:marketRows;
@@ -256,7 +271,7 @@ function marketResults(rows){
     if(shops.length)return '<div class="shops-grid">'+shops.map(shopTile).join("")+'</div>'+(!marketSample&&marketMore?'<div class="center-action">'+btn("Afficher plus","marketMore","","down")+'</div>':"");
     return marketFiltered()?marketEmpty("search","Aucune boutique trouvée","Essayez une autre recherche ou ville.","marketReset","Effacer les filtres","x"):empty("market","Aucune boutique publique","Créez votre vitrine pour être visible sur Madina Marché.","shopEdit","Créer ma vitrine");
   }
-  if(rows.length)return (marketSample?'<div class="notice warn">Exemples fictifs, aucune transaction possible. '+btn("Revenir au marché","marketSampleOff","small")+'</div>':"")+'<div class="market-listings market-mosaic">'+rows.map(listingTile).join("")+'</div>'+(!marketSample&&marketMore?'<div class="center-action">'+btn("Afficher plus","marketMore","","down")+'</div>':"");
+  if(rows.length)return (marketSample?'<div class="notice warn">Exemples fictifs, aucune transaction possible. '+btn("Revenir au marché","marketSampleOff","small")+'</div>':"")+'<div class="market-listings market-catalogue">'+rows.map(listingTile).join("")+'</div>'+(!marketSample&&marketMore?'<div class="center-action">'+btn("Afficher plus","marketMore","","down")+'</div>':"");
   if(marketFiltered())return marketEmpty("search","Aucun résultat","Essayez un autre mot ou élargissez votre recherche.","marketReset","Effacer les filtres","x");
   if(marketTab==="favoris")return marketEmpty("heart","Aucun favori","Touchez le cœur d’une annonce pour la retrouver.","browse:annonces","Explorer le marché","search");
   return '<div class="market-empty"><span class="market-empty-icon">'+ic("market")+'</span><h2>Le marché vous attend</h2><p>Publiez vos produits ou recherchez dans une catégorie.</p>'+btn("Publier une annonce","marketPublish","primary","plus")+'</div>';
@@ -264,66 +279,6 @@ function marketResults(rows){
 function marketPage(){return marketBody()}
 function refreshMarketView(){if(page!=="market"||!$("#marketResults"))return;const applied=$("#marketApplied");if(applied)applied.innerHTML=marketActiveFilters();const base=marketSample?SAMPLE:marketRows;let rows=marketTab==="favoris"?base.filter(r=>marketFav.includes(r.id)):base;if(marketSample)rows=rows.filter(r=>(!marketCat||r.category===marketCat)&&(!marketCity||r.city===marketCity)&&(!marketKind||r.kind===marketKind)&&(!marketQ||norm(r.title+" "+r.description).includes(norm(marketQ))));$("#marketResults").innerHTML=marketResults(rows)}
 
-// V13: pack the public catalog in visual reading order, without reordering DOM
-// or queries. A natural CSS grid remains available in browsers without observers.
-function mosaicPositions(heights,columns,gap=3,unit=4){
-  const next=Array(columns).fill(1);
-  return heights.map(height=>{
-    const col=next.indexOf(Math.min(...next)),span=Math.max(1,Math.ceil(height/unit));
-    const at={column:col+1,start:next[col],span};
-    next[col]+=span+gap;
-    return at;
-  });
-}
-function installMarketMosaic(){
-  if(typeof MutationObserver!=="function"||typeof ResizeObserver!=="function"||typeof requestAnimationFrame!=="function")return;
-  const root=$("#app");if(!root)return;
-  let grid=null, cards=[], observer=null, frame=0, signature="", lastWidth=0, lastCols=0;
-  function reset(){
-    grid?.classList.remove("mosaic-ready");
-    for(const card of cards){card.style.gridColumnStart="";card.style.gridRowStart="";card.style.gridRowEnd=""}
-    signature="";lastWidth=0;lastCols=0;
-  }
-  function draw(){
-    frame=0;
-    if(!grid?.isConnected)return;
-    const columns=Number(getComputedStyle(grid).getPropertyValue("--market-columns").trim())||2;
-    const width=grid.clientWidth;
-    // Keep an ordinary responsive grid for unusually long result sets or hidden views.
-    if(!width||cards.length>180||columns<1||columns>6){reset();return}
-    if(width!==lastWidth||columns!==lastCols){reset();lastWidth=width;lastCols=columns}
-    const heights=cards.map(card=>card.getBoundingClientRect().height);
-    if(heights.some(height=>height<1||!Number.isFinite(height)))return;
-    const gap=Math.max(2,Math.round((parseFloat(getComputedStyle(grid).getPropertyValue("--market-row-gap"))||16)/4));
-    const key=[width,columns,gap,...heights.map(h=>Math.ceil(h/4))].join(",");
-    if(key===signature)return;
-    const positions=mosaicPositions(heights,columns,gap);
-    for(let i=0;i<cards.length;i++){
-      const card=cards[i],p=positions[i];
-      card.style.gridColumnStart=String(p.column);
-      card.style.gridRowStart=String(p.start);
-      card.style.gridRowEnd="span "+p.span;
-    }
-    grid.classList.add("mosaic-ready");
-    signature=key;
-  }
-  function schedule(){if(!frame)frame=requestAnimationFrame(draw)}
-  function attach(){
-    const next=root.querySelector("#marketResults .market-mosaic");
-    if(next===grid)return;
-    observer?.disconnect();
-    if(frame){cancelAnimationFrame(frame);frame=0}
-    grid=next;cards=grid?Array.from(grid.children).filter(el=>el.classList.contains("market-card")):[];
-    signature="";lastWidth=0;lastCols=0;
-    if(!grid||!cards.length)return;
-    observer=new ResizeObserver(schedule);
-    observer.observe(grid);for(const card of cards)observer.observe(card);
-    schedule();
-  }
-  new MutationObserver(attach).observe(root,{childList:true,subtree:true});
-  attach();
-}
-installMarketMosaic();
 // PostgREST ILIKE: escape SQL pattern metacharacters instead of deleting them.
 function marketTitleFilter(query){return "ilike.%"+query.trim().replace(/[\\%_*]/g,ch=>"\\"+ch)+"%"}
 async function loadMarket(more=false){

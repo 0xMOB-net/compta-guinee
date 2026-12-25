@@ -52,7 +52,7 @@ def route(r):
 def act(p,a): p.locator('[data-action="'+a+'"]:visible').first.click()
 def ready(p): expect(p.locator(".market-card").first).to_be_visible(timeout=12000)
 def width(p):
-    v=p.evaluate("({w:innerWidth, scroll:document.documentElement.scrollWidth})")
+    v=p.evaluate("()=>({w:innerWidth, scroll:document.documentElement.scrollWidth, client:document.documentElement.clientWidth, overflow:[...document.querySelectorAll('body *')].filter(e=>e.getBoundingClientRect().right>innerWidth+2&&!e.closest('.market-categories')).slice(0,12).map(e=>[e.tagName,e.className?.baseVal??e.className,e.getBoundingClientRect().right])})")
     assert v["scroll"]<=v["w"]+2,v
 def identity(p,id):
     p.evaluate("""id=>sessionSet(id?{access_token:'synthetic',refresh_token:'synthetic',expires_at:Math.floor(Date.now()/1000)+3600,user:{id,email:'qa@example.invalid',user_metadata:{madina_profile:{name:'Vendeur test',phone:'224620000000',city:'Conakry'}}}}:null,false)""",id)
@@ -115,7 +115,7 @@ def check_footer(p,label):
     print("PASS navigation V15", label, "cinq cibles accessibles, pied flottant, aucune superposition, favoris directs, boutiques, messages, publication, profil, espace privé et retour", flush=True)
 
 def check_browser(browser,label,viewport,full=False):
-    ctx=browser.new_context(viewport=viewport,service_workers="block",is_mobile=label!="Ordinateur",has_touch=label!="Ordinateur")
+    ctx=browser.new_context(viewport=viewport,screen=viewport,device_scale_factor=1,service_workers="block",is_mobile=label=="iPhone simulé Chromium",has_touch=label!="Ordinateur")
     ctx.route("**/*",route)
     p=ctx.new_page(); p.set_default_timeout(10000)
     errors=[];p.on("pageerror",lambda e: errors.append(str(e)))
@@ -218,7 +218,7 @@ def check_browser(browser,label,viewport,full=False):
     ctx.close()
 def check_seller_profile(browser):
     """Isolate signup and profile writes in a synthetic local API, no production requests."""
-    ctx=browser.new_context(viewport={"width":360,"height":800},service_workers="block",is_mobile=True,has_touch=True)
+    ctx=browser.new_context(viewport={"width":390,"height":844},screen={"width":390,"height":844},device_scale_factor=1,service_workers="block",is_mobile=True,has_touch=True)
     user={"id":A,"email":"qa_profile@login.comptaguinee.invalid","user_metadata":{}}
     updates=[]
     def mock(r):
@@ -266,7 +266,7 @@ def check_seller_profile(browser):
     print("PASS création de compte, récupération simplifiée, profil vendeur sauvegardé et repris automatiquement",flush=True)
     width(p);ctx.close()
 def check_gallery(browser, legacy=False):
-    ctx=browser.new_context(viewport={"width":360,"height":800},service_workers="block",is_mobile=True,has_touch=True)
+    ctx=browser.new_context(viewport={"width":390,"height":844},screen={"width":390,"height":844},device_scale_factor=1,service_workers="block",is_mobile=True,has_touch=True)
     records={};files={};failed=[False];posts=[0]
     def mock(r):
         u=urlparse(r.request.url)
@@ -369,7 +369,7 @@ def check_gallery(browser, legacy=False):
     print("PASS galerie : 9 refusées, 8 compressées, couverture, retrait, brouillon, relance idempotente, navigation des photos, édition",flush=True)
     ctx.close()
 def check_store_chat(browser):
-    ctx=browser.new_context(viewport={"width":360,"height":800},service_workers="block",is_mobile=True,has_touch=True)
+    ctx=browser.new_context(viewport={"width":390,"height":844},screen={"width":390,"height":844},device_scale_factor=1,service_workers="block",is_mobile=True,has_touch=True)
     shop=dict(id=str(uuid.UUID(int=70001)),owner_id=SELLER,name="Boutique Alpha",category="Alimentation",city="Conakry",district="Madina",public_phone="224620000000",description="Vitrine de test",theme="green",visible=True)
     items=[dict(listing(10100+i),shop_id=shop["id"],title=("Article unique" if i==28 else "Article "+str(i)),image_path=None) for i in range(29)]
     conv=[dict(id=str(uuid.UUID(int=71000+i)),listing_id=DATA[i]["id"],buyer_id=A,seller_id=SELLER,listing_title="Article "+str(i),seller_name="Boutique "+("Alpha" if i==0 else "Beta"),buyer_name="Client",last_at="2026-12-01T10:00:00Z",created_at="2026-12-01T09:00:00Z",last_sender=SELLER,last_preview="Bonjour") for i in range(2)]

@@ -508,3 +508,10 @@ body.public-mode .mobile-nav{background:#fff;border-color:#e4e9e5}
  body.public-mode .market-favorite{top:5px;right:5px}
  body.public-mode .listing-kind{top:6px;left:6px;font-size:10px;padding:5px 6px}
 }
+
+/* V14.1: miniature demonstration, isolated from the real market. */
+body.public-mode .demo-entry{display:flex;justify-content:flex-end;margin:0 0 7px}
+body.public-mode .demo-entry .btn{min-height:34px;background:#fff;border:1px solid #d5e0d9;color:#315b49;font-size:12px;padding:5px 12px}
+.demo-notice{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;margin:0 0 12px;background:#eff5ee;border:1px solid #d2e3d4;border-radius:10px;color:#234a33}
+.demo-notice b,.demo-notice small{display:block;line-height:1.35}.demo-notice b{font-size:14px}.demo-notice small{font-size:11px;margin-top:3px}.demo-notice .btn{flex:none;min-height:38px;white-space:nowrap}
+.market-picture .demo-card-label{position:absolute;top:8px;right:8px;z-index:1;background:rgba(255,255,255,.95);color:#284b39;padding:4px 9px;border-radius:20px;font-weight:650;font-size:11px;line-height:1.3}

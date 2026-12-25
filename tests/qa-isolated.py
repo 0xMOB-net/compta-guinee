@@ -21,7 +21,7 @@ def listing(i):
     lid=str(uuid.UUID(int=i+10000))
     return dict(id=lid,owner_id=SELLER,shop_id=None,title="Riz de qualité — "+("très long titre " if i==1 else "")+str(i),description="Démonstration locale",category="Alimentation",kind="vente",condition="neuf",price=10000+i*500,price_unit="sac",city="Conakry",district="Madina",seller_name="Boutique de test",public_phone="224620000000",image_path=SELLER+"/"+lid+".jpg" if i in (0,1) else None,status="published",hidden=False,created_at="2026-12-01T10:00:00Z")
 DATA=[listing(i) for i in range(10000)]
-IMG=(ROOT/"madina-market.webp").read_bytes()
+IMG=(ROOT/"demo-product-0.webp").read_bytes()
 def route(r):
     u=urlparse(r.request.url)
     if r.request.url.startswith(SITE+"/"): return r.continue_()
@@ -66,6 +66,26 @@ def check_browser(browser,label,viewport,full=False):
     expect(p.locator("#marketSearch")).to_have_count(1)
     assert p.locator(".market-card").count()==25
     width(p)
+    if full:
+        act(p,"marketSample")
+        expect(p.locator(".demo-notice")).to_contain_text("Catalogue de démonstration")
+        expect(p.locator(".market-card")).to_have_count(8)
+        expect(p.locator(".market-favorite")).to_have_count(0)
+        for img in p.locator(".market-cover-image").all():
+            img.scroll_into_view_if_needed(); expect(img).to_be_visible(); img.evaluate("img=>img.decode()")
+            assert img.evaluate("img=>img.naturalWidth")>0
+        width(p)
+        act(p,"sampleDetail:s1")
+        expect(p.locator(".listing-detail")).to_contain_text("produit non vendu")
+        expect(p.locator(".product-gallery-image")).to_be_visible()
+        assert p.locator(".listing-detail [data-action^='marketShare:'], .listing-detail [data-action^='marketReport:'], .listing-detail [data-action^='v9Order:'], .listing-detail a").count()==0
+        p.goto(SITE+"/?demo=1",wait_until="domcontentloaded")
+        expect(p.locator(".market-card")).to_have_count(8)
+        p.locator("#marketSearch").fill("riz")
+        expect(p.locator(".market-card")).to_have_count(1)
+        act(p,"marketSampleOff");ready(p)
+        expect(p.locator(".market-card")).to_have_count(25)
+        assert "demo=" not in p.url
     expect(p.locator("#marketResults .market-catalogue")).to_be_visible()
     columns=p.locator("#marketResults .market-catalogue").evaluate("el=>getComputedStyle(el).gridTemplateColumns.split(' ').length")
     assert columns==(5 if label=="Ordinateur" else 2),(label,columns)

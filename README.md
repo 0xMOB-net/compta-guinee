@@ -1,4 +1,4 @@
-# Madina Marché — V13.0.0 (pilote public)
+# Madina Marché — V14.0.0 (pilote public)
 [Ouvrir l'application](https://0xmob-net.github.io/compta-guinee/)
 
 PWA en français et francs guinéens (FG), installable depuis le navigateur Android/iOS.
@@ -107,3 +107,10 @@ La V10 est préparée pour un lancement pilote public après validation de la CI
 - Mosaïque responsive : alternance portrait et paysage, photos originales contenues sans recadrage, grille déposée dans l’ordre des résultats. En cas de navigateur sans observateurs ou d’un catalogue chargé très long, grille CSS classique.
 - Le navigateur réajuste la grille au redimensionnement et au changement des cartes ; aucune nouvelle requête ni dépendance. Favoris, filtres, boutiques et parcours V12 restent inchangés.
 - Actualisation du cache PWA ; aucune migration Supabase. L’installation existante et les données locales sont conservées. La galerie multi-photo reste soumise à l’activation facultative de la migration V10.
+
+## V14 — catalogue élégant et régulier
+
+- Fond blanc, palette forêt et or, photos de couverture 4:5 entières, sans cadre ni ombre autour des cartes.
+- Deux colonnes sur mobile, trois à quatre sur tablette, cinq sur ordinateur ; plus de mesure JavaScript pour la grille. Catégories compactes, titre, prix GNF, lieu et vendeur.
+- Aucune migration Supabase. Aucune mention de livraison si le vendeur ne l’a pas confirmée ; les frais restent à convenir dans les commandes.
+- Tests de disposition, lecture, redimensionnement, favoris et parcours existants ; cache PWA V14.

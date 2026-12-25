@@ -21,9 +21,9 @@ function offlineFilter(row,shop=false){const query=norm(marketQ.trim());return (
 function loadCachedMarket(){const cache=readPublicCache();offlineMarket=true;marketRows=(cache.rows||[]).filter(r=>offlineFilter(r));marketShops=(cache.shops||[]).filter(r=>offlineFilter(r,true));if(marketSort==="cheap")marketRows.sort((a,b)=>a.price-b.price);if(marketSort==="expensive")marketRows.sort((a,b)=>b.price-a.price);marketError="";marketMore=false;marketBusy=false;refreshMarketView()}
 async function refreshVerification(rows){const ids=[...new Set(rows.map(r=>r.owner_id).filter(x=>UUID_RE.test(x)))];if(!ids.length||!navigator.onLine)return;try{const result=await rest("cg_seller_checks",{select:"owner_id,public_phone",status:"eq.approved",owner_id:"in.("+ids.join(",")+")",limit:"250"});for(const id of ids)for(const k of [...verificationMap])if(k.startsWith(id+":"))verificationMap.delete(k);for(const r of result||[])verificationMap.add(verificationKey(r))}catch{}}
 const v9LoadMarket=loadMarket;
-loadMarket=async function(more=false){if(marketSample)return v9LoadMarket(more);if(!navigator.onLine){marketEpoch++;loadCachedMarket();return}offlineMarket=false;await v9LoadMarket(more);if(marketBusy)return;if(marketError){loadCachedMarket();return}writePublicCache(marketRows,marketShops);await refreshVerification([...marketRows,...marketShops]);refreshMarketView()};
+loadMarket=async function(more=false){if(marketSample)return v9LoadMarket(more);if(!navigator.onLine){marketEpoch++;loadCachedMarket();return}offlineMarket=false;await v9LoadMarket(more);if(marketSample||marketBusy)return;if(marketError){loadCachedMarket();return}writePublicCache(marketRows,marketShops);await refreshVerification([...marketRows,...marketShops]);refreshMarketView()};
 const v9Results=marketResults;
-marketResults=function(rows){return (offlineMarket?'<div class="notice warn">Hors connexion ou réseau faible : annonces enregistrées, non actualisées. Les prix et la disponibilité sont à confirmer. '+btn("Réessayer","marketReload","small")+'</div>':"")+v9Results(rows)};
+marketResults=function(rows){return (offlineMarket&&!marketSample?'<div class="notice warn">Hors connexion ou réseau faible : annonces enregistrées, non actualisées. Les prix et la disponibilité sont à confirmer. '+btn("Réessayer","marketReload","small")+'</div>':"")+v9Results(rows)};
 const v9Tile=listingTile;
 listingTile=function(r){let html=v9Tile(r);if(dataSaver)html=html.replace(/<img\b[^>]*class="market-cover-image"[^>]*>/,'<span class="market-placeholder">'+ic("box")+'</span>');const badge=verifiedBadge(r);return badge?html.replace('</article>',badge+'</article>'):html};
 const v9ShopTile=shopTile;
@@ -259,9 +259,9 @@ function orderLedger(id){
 
 // Product photos are shown at their original aspect ratio. Only thumbnails/cards crop.
 function productGallery(r){
- const paths=listingPhotos(r),kind=r.kind==="location"?"À louer":r.kind==="service"?"Service":r.condition==="occasion"?"Occasion":"Neuf";
+ const paths=r.sample===true?[demoPhoto(r)].filter(Boolean):listingPhotos(r),kind=r.kind==="location"?"À louer":r.kind==="service"?"Service":r.condition==="occasion"?"Occasion":"Neuf";
  if(!paths.length)return '<div class="detail-placeholder" role="img" aria-label="Pas de photo">'+ic(CATS.find(c=>c[0]===r.category)?.[1]||"box")+'</div><div class="product-meta">'+esc(kind)+'</div>';
- const urls=paths.map(photoUrl);
+ const urls=r.sample===true?paths:paths.map(photoUrl);
  return '<section class="product-gallery" aria-label="Photos de '+esc(r.title)+'" data-gallery-index="0"><div class="product-gallery-stage"><img class="product-gallery-image" src="'+esc(urls[0])+'" alt="'+esc(r.title)+' — photo 1" data-title="'+esc(r.title)+'"><span class="product-gallery-count" aria-live="polite">1 / '+urls.length+'</span>'+(urls.length>1?'<button type="button" class="gallery-arrow previous" data-gallery-step="-1" aria-label="Photo précédente">‹</button><button type="button" class="gallery-arrow next" data-gallery-step="1" aria-label="Photo suivante">›</button>':"")+'</div>'+(urls.length>1?'<div class="product-gallery-thumbs">'+urls.map((url,i)=>'<button type="button" data-gallery-index="'+i+'" data-photo-src="'+esc(url)+'" aria-label="Afficher la photo '+(i+1)+'" aria-pressed="'+(i===0)+'"><img loading="lazy" decoding="async" src="'+esc(url)+'" alt=""></button>').join("")+'</div>':"")+'</section><div class="product-meta">'+esc(kind)+'</div>';
 }
 document.addEventListener("click",e=>{

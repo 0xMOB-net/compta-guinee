@@ -76,8 +76,8 @@ navTo = function(route) {
 function browseMarket(tab="annonces") {
   if(!["annonces","boutiques","favoris"].includes(tab))return;
   if(closeModal()===false)return;
+  if(marketSample)setDemoMode(false);
   marketTab=tab;
-  marketSample=false;
   resetMarketFilters();
   navTo("market");
 }
@@ -154,6 +154,7 @@ action = function(value) {
 switchWorkspace(loginId());
 page="market";
 const deep = new URLSearchParams(location.search).get("annonce");
+if(new URLSearchParams(location.search).get("demo")==="1"&&!deep&&!new URLSearchParams(location.search).get("boutique")&&!new URLSearchParams(location.search).get("formation"))marketSample=true;
 render();
 loadMarket();
 if(loginId()){loadOwn(false);if(typeof sendV9Draft==="function")sendV9Draft();}

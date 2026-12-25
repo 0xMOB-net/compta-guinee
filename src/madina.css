@@ -538,9 +538,15 @@ body.public-mode .demo-entry .btn{min-height:34px;background:#fff;border:1px sol
   body .mobile-nav button:active .nav-icon,body .mobile-nav button:active .sale-nav-icon{transform:scale(.94)}
   body .mobile-nav button:focus-visible{outline:2px solid var(--green);outline-offset:-2px}
   body.public-mode .main,body:not(.public-mode) .main{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
-  html{scroll-padding-bottom:calc(100px + env(safe-area-inset-bottom))}
+  html{scroll-behavior:auto;scroll-padding-bottom:calc(100px + env(safe-area-inset-bottom))}
+  body.public-mode .madina-top-inner{min-width:0;gap:6px}
+  body.public-mode .madina-brand{min-width:0;flex:1 1 auto;gap:6px}
+  body.public-mode .madina-brand>span{min-width:0;font-size:clamp(15px,4.5vw,19px);overflow:hidden;text-overflow:ellipsis}
+  body.public-mode .madina-header-actions{gap:5px;min-width:0}
+  body.public-mode .market-categories{min-width:0;max-width:100%}
   body.public-mode .madina-header-sell{display:none}
-  .madina-header-shops{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:40px;padding:0 10px;border:1px solid #dce6df;border-radius:11px;background:#fff;color:#245841;font-size:12px;font-weight:750;white-space:nowrap;touch-action:manipulation}
+  .madina-header-shops{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:44px;padding:0 8px;border:1px solid #dce6df;border-radius:11px;background:#fff;color:#245841;font-size:12px;font-weight:750;white-space:nowrap;touch-action:manipulation}
+  body.public-mode .madina-install{min-height:44px;min-width:36px;width:36px;flex-shrink:0}
   .madina-header-shops .icon{width:17px;height:17px}
   .madina-header-shops.active{background:#e6f1e8;border-color:#ccdcd2}
   body.mobile-keyboard .mobile-nav{display:none!important}

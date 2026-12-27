@@ -554,3 +554,33 @@ body.public-mode .demo-entry .btn{min-height:34px;background:#fff;border:1px sol
   body .modal-overlay{backdrop-filter:none}
 }
 @media (prefers-reduced-motion:reduce){body .mobile-nav button:active .nav-icon,body .mobile-nav button:active .sale-nav-icon{transform:none}}
+
+/* V16 — gallery, independent delivery and storefront sharing */
+.gallery-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.gallery-upload{display:flex;align-items:center;gap:7px;min-width:0;font-size:13px;text-align:center;padding:8px}
+.gallery-upload svg{width:18px;height:18px;flex-shrink:0}
+.gallery-upload.disabled{opacity:.5;pointer-events:none}
+.gallery-file-input{position:absolute!important;width:1px!important;height:1px!important;opacity:0;overflow:hidden;padding:0!important}
+.gallery-editor:focus-within .gallery-actions{outline:2px solid #6d947f;outline-offset:3px;border-radius:12px}
+.delivery-badge{display:flex;align-items:center;gap:4px;line-height:1.2;font-size:11px;color:#176047;padding:3px 2px 6px;font-weight:650}
+.delivery-badge svg{width:14px;height:14px;flex-shrink:0}
+.delivery-badge.pickup{color:#69736c}
+.delivery-detail,.courier-intro{display:flex;gap:8px;align-items:flex-start;flex-direction:column;border:1px solid #deebe2;background:#f4faf5;padding:12px;border-radius:12px;margin:6px 0 12px;color:#173b2d}
+.delivery-detail > div{display:flex;align-items:center;gap:7px}
+.delivery-detail svg{width:18px;height:18px}
+.delivery-detail small,.courier-intro small{display:block;color:#54695b;font-size:12px;line-height:1.5}
+.courier-intro{flex-direction:row;align-items:center;justify-content:space-between}
+.courier-intro b{display:block;margin-bottom:4px}
+.courier-intro .btn{flex-shrink:0}
+.shop-share-panel p{font-size:13px;color:#536659;margin-bottom:8px}
+.shop-share-url{max-width:100%;width:100%;text-overflow:ellipsis;font-size:12px;background:#f4faf5;margin-bottom:10px}
+.courier-choice{border:1px solid #e1ebe4;border-radius:12px;padding:13px;margin:8px 0}
+.courier-choice b,.courier-choice small,.courier-choice strong{display:block;overflow-wrap:anywhere}
+.courier-choice p{font-size:13px;overflow-wrap:anywhere}
+.courier-choice small{color:#536659}
+.courier-choice .inline-actions,.delivery-order-actions{margin-top:8px}
+.order-confirmation{display:grid;gap:10px;text-align:center;padding:12px 0}
+.order-confirm-icon{margin:auto;display:grid;place-items:center;width:52px;height:52px;border-radius:100%;background:#dfefe4;color:#18533e}
+.order-confirm-icon svg{width:28px;height:28px}
+.order-confirmation .inline-actions{justify-content:center}
+@media(max-width:360px){.courier-intro{flex-direction:column;align-items:stretch}.gallery-upload{font-size:12px}}

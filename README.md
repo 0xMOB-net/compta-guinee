@@ -131,3 +131,12 @@ La V10 est préparée pour un lancement pilote public après validation de la CI
 - Badge de conversations non lues basé sur le compte connecté et les conversations chargées (signal + si la liste est partielle), réactualisé à intervalle modéré seulement lorsqu’une page publique est visible et connectée. Aucun message conservé sur disque.
 - Mise à jour du cœur ciblée sans reconstruire toute la grille, rafraîchissement DOM évité si le catalogue est identique, invalidation des requêtes obsolètes, prise en compte du clavier virtuel, zones sûres et préférence de mouvement réduit.
 - Pas de migration Supabase. Tests de navigation, alignement, accès public/privé, non-régression des annonces, messages, commandes, gestion, reçus et catalogue de démonstration.
+
+## V16 — Photos, vitrines partageables et livraison
+
+- Galerie de 1 à 8 photos, capture native de l’appareil photo sur mobiles compatibles, compression JPEG et choix de couverture. Les anciennes photos sont conservées. Les annonces restent utilisables si la galerie historique n’est pas encore migrée.
+- Lien public de chaque boutique visible, copiable et partageable par WhatsApp et le partage système. Les nouveaux produits sont associés par défaut à la boutique visible (case à décocher pour une annonce personnelle).
+- Le vendeur indique le mode de remise. Les services de livraison disposent d’un annuaire public filtrable par ville. Une commande doit être acceptée avant de choisir un livreur indépendant ; le livreur accepte ou refuse la demande. Le suivi est déclaré par les participants, sans GPS ni paiement intégré. Les frais et coordonnées de remise sont convenus en privé ; aucun envoi WhatsApp automatique.
+- Migrations additives : `backend/migration_v16_gallery.sql`, puis `backend/migration_v16_delivery.sql`. Les demandes de livraison sont protégées par RLS ; la galerie contrôle la propriété et le format des chemins.
+- QA réelle Supabase sur comptes et données fictifs : inscription, vitrine ouverte, deux photos, commande, choix du livreur, transitions et contrôle d’accès négatif. Annonces de test archivées, vitrine masquée et photos retirées.
+- Charge locale isolée, PostgreSQL 17 : 100 000 annonces dont 87 097 publiques, 1 000 boutiques, 2 940 lectures sous RLS, aucune erreur ; p95 de 18,59 ms pour 30 clients concurrents sur cette machine. Reproduction : `cd tests/load && npm ci && npm test`. Ce test SQL local n’est pas une garantie de capacité Supabase gratuite ou de latence mobile.

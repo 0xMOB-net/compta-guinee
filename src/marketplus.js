@@ -17,7 +17,7 @@ function readPublicCache(){
 }
 function invalidatePublicListing(id){try{const cache=readPublicCache();localStorage.setItem(V9_CACHE,JSON.stringify({...cache,rows:cache.rows.filter(r=>r.id!==id)}))}catch{}}
 function writePublicCache(rows,shops){try{const old=readPublicCache();const now=Date.now(),merge=(fresh,prior)=>[...new Map([...prior.map(x=>({...x,cachedAt:x.cachedAt??old.saved})),...fresh.map(x=>({...x,cachedAt:now}))].map(x=>[x.id,x])).values()].sort((a,b)=>b.cachedAt-a.cachedAt).slice(0,100);localStorage.setItem(V9_CACHE,JSON.stringify({saved:now,rows:merge(rows.filter(r=>r.status==="published"&&!r.hidden),old.rows),shops:merge(shops.filter(r=>r.visible===true),old.shops)}))}catch{}}
-function offlineFilter(row,shop=false){const query=norm(marketQ.trim());return (!marketCity||row.city===marketCity)&&(!query||norm((shop?row.name:row.title)+" "+(row.description||"")+" "+(row.district||"")+" "+(row.city||"")+" "+(row.category||"")+" "+(row.seller_name||"")).includes(query))&&(shop||((!marketCat||row.category===marketCat)&&(!marketKind||row.kind===marketKind)&&(!marketCondition||row.condition===marketCondition)&&(marketMin===""||Number(row.price)>=Number(marketMin))&&(marketMax===""||Number(row.price)<=Number(marketMax))&&(marketTab!=="favoris"||marketFav.includes(row.id))))}
+function offlineFilter(row,shop=false){const query=norm(marketQ.trim());return (!marketCity||row.city===marketCity)&&(!query||norm((shop?row.name:row.title)+" "+(row.description||"")+" "+(row.district||"")+" "+(row.city||"")+" "+(row.category||"")+" "+(row.seller_name||"")).includes(query))&&(shop||((marketTab!=="livreurs"||row.delivery_option==="courier_service")&&(!marketCat||row.category===marketCat)&&(!marketKind||row.kind===marketKind)&&(!marketCondition||row.condition===marketCondition)&&(marketMin===""||Number(row.price)>=Number(marketMin))&&(marketMax===""||Number(row.price)<=Number(marketMax))&&(marketTab!=="favoris"||marketFav.includes(row.id))))}
 function loadCachedMarket(){const cache=readPublicCache();offlineMarket=true;marketRows=(cache.rows||[]).filter(r=>offlineFilter(r));marketShops=(cache.shops||[]).filter(r=>offlineFilter(r,true));if(marketSort==="cheap")marketRows.sort((a,b)=>a.price-b.price);if(marketSort==="expensive")marketRows.sort((a,b)=>b.price-a.price);marketError="";marketMore=false;marketBusy=false;refreshMarketView()}
 async function refreshVerification(rows){const ids=[...new Set(rows.map(r=>r.owner_id).filter(x=>UUID_RE.test(x)))];if(!ids.length||!navigator.onLine)return;try{const result=await rest("cg_seller_checks",{select:"owner_id,public_phone",status:"eq.approved",owner_id:"in.("+ids.join(",")+")",limit:"250"});for(const id of ids)for(const k of [...verificationMap])if(k.startsWith(id+":"))verificationMap.delete(k);for(const r of result||[])verificationMap.add(verificationKey(r))}catch{}}
 const v9LoadMarket=loadMarket;
@@ -59,7 +59,7 @@ function draftPhotos(d){
  if(Array.isArray(d?.photos))return d.photos.filter(p=>UUID_RE.test(p?.id||"")&&typeof p.data==="string").slice(0,MAX_PHOTOS);
  return d?.photo?[{id:d.id&&UUID_RE.test(d.id)?d.id:uid(),data:d.photo}]:[];
 }
-function draftPayload(form){const fd=new FormData(form);const names=["title","description","category","kind","condition","price","price_unit","city","district","seller_name","public_phone"];const payload={};for(const n of names)payload[n]=String(fd.get(n)||"");payload.fromStock=fd.get("shop")==="on";return payload}
+function draftPayload(form){const fd=new FormData(form);const names=["title","description","category","kind","delivery_option","condition","price","price_unit","city","district","seller_name","public_phone"];const payload={};for(const n of names)payload[n]=String(fd.get(n)||"");payload.fromStock=fd.get("shop")==="on";return payload}
 function currentGallery(state){return !!(state?.owner&&state.owner===loginId()&&state.form.isConnected&&state.form===$("#modalForm"))}
 function gallerySave(state){
  if(!currentGallery(state)||state.edit||state.busy)return false;
@@ -71,7 +71,7 @@ function gallerySave(state){
 function renderGalleryEditor(state){
  if(!currentGallery(state))return;
  const root=state.form.querySelector(".gallery-editor"),grid=root.querySelector(".gallery-preview");
- const input=root.querySelector("#marketPhoto");input.disabled=state.busy||state.submitting||state.entries.length>=photoLimit();
+ const input=root.querySelector("#marketPhoto"),camera=root.querySelector("#marketCamera");input.disabled=state.busy||state.submitting||state.entries.length>=photoLimit();if(camera)camera.disabled=input.disabled;root.querySelectorAll(".gallery-upload").forEach(l=>l.classList.toggle("disabled",input.disabled));
  root.querySelector(".gallery-count").textContent=state.entries.length+" / "+photoLimit()+" photos";
  root.querySelector(".gallery-hint").textContent=state.busy?"Préparation des photos…":photoLimit()===1?"Une photo par annonce pour le moment.":"La première photo sera la couverture.";
  grid.innerHTML=state.entries.map((p,i)=>'<div class="gallery-preview-tile"><img alt="Photo '+(i+1)+'" src="'+esc(p.path?photoUrl(p.path):p.data)+'">'+(i===0?'<span class="gallery-cover-label">Couverture</span>':"")+'<div class="gallery-controls">'+(i>0?'<button type="button" data-gallery-cover="'+i+'" aria-label="Mettre la photo '+(i+1)+' en couverture" '+(state.busy||state.submitting?"disabled":"")+'>★</button>':"")+'<button type="button" data-gallery-remove="'+i+'" aria-label="Retirer la photo '+(i+1)+'" '+(state.busy||state.submitting?"disabled":"")+'>×</button></div></div>').join("");
@@ -86,12 +86,12 @@ publishForm=function(prefill={},edit=null){
  const hasPrefill=Object.keys(prefill).length>0;
  if(!edit&&hasPrefill&&v9Draft()){if(!confirm("Remplacer le brouillon actuel par une nouvelle annonce ?"))return;clearV9Draft()}
  const draft=!edit&&!hasPrefill?v9Draft():null,data=draft?.payload||prefill;
- v9PublishForm({...data,fromStock:data.fromStock||draft?.stockId},edit);
+ v9PublishForm({...data,fromStock:data.fromStock??Boolean(draft?.stockId||ownShop?.visible)},edit);
  const form=$("#modalForm"),input=form?.querySelector("#marketPhoto");if(!input)return;
  if(draft?.stockId)v9DraftStock=draft.stockId;
  const state={owner:loginId(),form,edit,entries:edit?listingPhotos(edit).map(path=>({path})):draftPhotos(draft),busy:false,submitting:false};
  galleryForms.set(form,state);
- input.parentElement.outerHTML='<div class="field full gallery-editor"><div class="gallery-editor-head"><label for="marketPhoto">Photos de l’annonce</label><span class="gallery-count"></span></div><div class="gallery-preview"></div><label class="gallery-upload" for="marketPhoto">＋ Ajouter des photos</label><input id="marketPhoto" name="photo" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" multiple><small class="gallery-hint"></small><small>Les photos seront compressées et publiques. Ne joignez aucun document privé.</small></div>';
+ input.parentElement.outerHTML='<div class="field full gallery-editor"><div class="gallery-editor-head"><label for="marketPhoto">Photos de l’annonce</label><span class="gallery-count"></span></div><div class="gallery-preview"></div><div class="gallery-actions"><label class="gallery-upload" for="marketCamera">'+ic("camera")+' Prendre une photo</label><label class="gallery-upload" for="marketPhoto">'+ic("plus")+' Galerie</label></div><input class="gallery-file-input" id="marketCamera" name="camera" type="file" accept="image/*" capture="environment"><input class="gallery-file-input" id="marketPhoto" name="photo" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" multiple><small class="gallery-hint"></small><small>Les photos seront compressées et publiques. Ne joignez aucun document privé.</small></div>';
  if(!edit)form.querySelector(".form-body")?.insertAdjacentHTML("afterbegin",'<div class="v9-draft-line"><span>Brouillon enregistré automatiquement.</span>'+btn("Nouveau brouillon","v9DraftClear","small")+'</div>');
  form.addEventListener("click",e=>{
   const button=e.target.closest("[data-gallery-cover],[data-gallery-remove]");
@@ -100,7 +100,7 @@ publishForm=function(prefill={},edit=null){
   const [entry]=state.entries.splice(i,1);if(button.hasAttribute("data-gallery-cover"))state.entries.unshift(entry);
   renderGalleryEditor(state);gallerySave(state);
  });
- form.querySelector("#marketPhoto").addEventListener("change",async e=>{
+ const addFiles=async e=>{
   if(!currentGallery(state)||state.busy||state.submitting)return;
   const files=Array.from(e.target.files||[]);e.target.value="";
   if(files.length>photoLimit()-state.entries.length){formError("Vous pouvez ajouter "+photoLimit()+" photo"+(photoLimit()>1?"s":"")+". Sélectionnez moins de fichiers.");return}
@@ -108,14 +108,17 @@ publishForm=function(prefill={},edit=null){
   try{
    for(const file of files){try{const data=await dataFromFile(file);if(!currentGallery(state))return;if(data)state.entries.push({id:uid(),data})}catch(err){if(!currentGallery(state))return;formError(err.message)}}
   }finally{state.busy=false;if(currentGallery(state)){renderGalleryEditor(state);gallerySave(state)}}
- });
+ };
+ form.querySelector("#marketPhoto").addEventListener("change",addFiles);
+ form.querySelector("#marketCamera").addEventListener("change",addFiles);
+ form.querySelector("#f_delivery_option")?.addEventListener("change",e=>{if(e.target.value==="courier_service"){form.querySelector("#f_category").value="Services";form.querySelector("#f_kind").value="service";form.querySelector("#f_condition").value="non_applicable";form.querySelector(".publish-options").open=true}});
  renderGalleryEditor(state);
  if(navigator.onLine&&galleryAvailable===null)ensureGallery().then(()=>{if(currentGallery(state))renderGalleryEditor(state)});
 };
 let v9DraftTimer;
 document.addEventListener("input",e=>{
  const form=e.target.closest?.("#modalForm"),state=galleryForms.get(form);
- if(!state||state.edit||state.submitting||e.target.id==="marketPhoto")return;
+ if(!state||state.edit||state.submitting||["marketPhoto","marketCamera"].includes(e.target.id))return;
  clearTimeout(v9DraftTimer);
  v9DraftTimer=setTimeout(()=>gallerySave(state),250);
 });
@@ -162,7 +165,7 @@ async function sendV9Draft(owner=loginId(),interactive=false,form=null){
  if(!owner||owner!==loginId()||!navigator.onLine||v9Sending)return;
  const d=v9Draft();if(!d?.queued||!UUID_RE.test(d.id))return;v9Sending=true;
  try{
-  const {fromStock,...p}=d.payload;
+  const {fromStock,...p}=d.payload;p.delivery_option=p.delivery_option||"unspecified";
   const exists=await rest("cg_listings",{select:"id",id:"eq."+d.id,owner_id:"eq."+owner},{auth:true});
   if(owner!==loginId())return;
   if(!exists?.length){
@@ -195,7 +198,7 @@ function orderForm(id){requireAccount(async()=>{
   if(owner!==loginId()||origin!==$("#modalForm"))return;
   const r=fresh[0];if(!r||r.kind!=="vente"||r.category==="Immobilier"||r.owner_id===owner||Number(r.price)<=0)return toast("Article indisponible.",true);
   const existing=orderRequests.get(id);const requestId=existing?.id||uid();
-  modal("Commander",'<div class="v9-order-summary"><b>'+esc(r.title)+'</b><strong>'+money(r.price)+(r.price_unit?" / "+esc(r.price_unit):"")+'</strong></div><div class="fields">'+field("quantity","Quantité",existing?.quantity||1,"number","required min=1 max=100 step=1")+selectField("delivery_mode","Remise",[["pickup","Retrait chez le vendeur"],["delivery","Livraison à convenir"]],existing?.delivery_mode||"pickup")+field("buyer_phone","Votre téléphone (privé)",existing?.buyer_phone?.replace(/^224/,"")||"","tel","required maxlength=20",true)+field("delivery_address","Quartier / adresse (si livraison)",existing?.delivery_address||"","text","maxlength=250",true)+'</div><div class="order-total"><span>Total articles</span><strong id="orderTotal">'+money(Number(r.price)*(existing?.quantity||1))+'</strong></div><div class="notice">Paiement à la remise. Convenez des frais et du lieu de livraison avec le vendeur. Votre numéro et votre adresse restent privés entre les parties.</div>'+(existing?'<div class="notice warn">Une demande précédente n’a pas été confirmée. Réessayez sans créer de doublon.</div>':""),"Envoyer ma commande",formAsync(async fd=>{
+  modal("Commander",'<div class="v9-order-summary"><b>'+esc(r.title)+'</b><strong>'+money(r.price)+(r.price_unit?" / "+esc(r.price_unit):"")+'</strong></div><div class="fields">'+field("quantity","Quantité",existing?.quantity||1,"number","required min=1 max=100 step=1")+selectField("delivery_mode","Remise",(r.delivery_option==="pickup"?[["pickup","Retrait chez le vendeur"]]:[["pickup","Retrait chez le vendeur"],["delivery","Livraison à convenir"]]),r.delivery_option==="pickup"?"pickup":existing?.delivery_mode||"pickup")+field("buyer_phone","Votre téléphone (privé)",existing?.buyer_phone?.replace(/^224/,"")||"","tel","required maxlength=20",true)+field("delivery_address","Quartier / adresse (si livraison)",existing?.delivery_address||"","text","maxlength=250",true)+'</div><div class="order-total"><span>Total articles</span><strong id="orderTotal">'+money(Number(r.price)*(existing?.quantity||1))+'</strong></div><div class="notice">Paiement à la remise. Convenez des frais et du lieu de livraison avec le vendeur. Votre numéro et votre adresse restent privés entre les parties.</div>'+(existing?'<div class="notice warn">Une demande précédente n’a pas été confirmée. Réessayez sans créer de doublon.</div>':""),"Envoyer ma commande",formAsync(async fd=>{
    if(owner!==loginId())throw Error("Compte changé.");
    const qty=Number(fd.get("quantity"));if(!Number.isInteger(qty)||qty<1||qty>100)throw Error("Quantité invalide.");
    const mode=fd.get("delivery_mode"),address=titleCase(fd.get("delivery_address"));if(mode==="delivery"&&address.length<3)throw Error("Indiquez le quartier ou l’adresse de livraison.");
@@ -205,7 +208,7 @@ function orderForm(id){requireAccount(async()=>{
    catch(error){if(owner!==loginId())throw error;try{const rows=await rest("cg_orders",{select:ORDER_FIELDS,id:"eq."+requestId,buyer_id:"eq."+owner},{auth:true});saved=rows?.[0]}catch{}if(!saved)throw error}
    if(!saved||saved.buyer_id!==owner||saved.listing_id!==id)throw Error("Commande non confirmée. Réessayez.");
    if(owner!==loginId())return;orderRequests.delete(id);
-   closeModal();toast(orderTotal(saved)!==Number(r.price)*qty?"Commande transmise. Vérifiez le montant enregistré dans Mes commandes.":"Commande transmise au vendeur.");orderFilter="buy";showOrders()
+   closeModal();toast(orderTotal(saved)!==Number(r.price)*qty?"Commande transmise. Vérifiez le montant enregistré dans Mes commandes.":"Commande transmise au vendeur.");orderFilter="buy";if(typeof orderConfirmation==="function")orderConfirmation(saved,r);else showOrders()
   }));
   const form=$("#modalForm");form.addEventListener("input",()=>{const q=Number(form.querySelector("#f_quantity").value);form.querySelector("#orderTotal").textContent=Number.isInteger(q)&&q>=1&&q<=100?money(Number(r.price)*q):"—"});
  }catch(e){if(owner===loginId())toast(e.message,true)}
@@ -221,7 +224,7 @@ function orderListHTML(){
 }
 async function showOrders(){requireAccount(async()=>{
  const owner=loginId(),seq=++orderQuerySeq;modal("Mes commandes",'<div class="market-loading" role="status">Chargement…</div>');const form=$("#modalForm");
- try{const rows=await rest("cg_orders",{select:ORDER_FIELDS,order:"created_at.desc,id.desc",limit:"100"},{auth:true});if(owner!==loginId()||seq!==orderQuerySeq||form!==$("#modalForm"))return;orderRows=rows||[];form.querySelector(".form-body").innerHTML=orderListHTML();form.closest(".modal")?.classList.add("order-page")}
+ try{const [rows]=await Promise.all([rest("cg_orders",{select:ORDER_FIELDS,order:"created_at.desc,id.desc",limit:"100"},{auth:true}),typeof readDeliveries==="function"?readDeliveries(owner).catch(()=>null):Promise.resolve(null)]);if(owner!==loginId()||seq!==orderQuerySeq||form!==$("#modalForm"))return;orderRows=rows||[];form.querySelector(".form-body").innerHTML=orderListHTML();form.closest(".modal")?.classList.add("order-page")}
  catch(e){if(owner===loginId()&&seq===orderQuerySeq&&form===$("#modalForm"))form.querySelector(".form-body").innerHTML='<div class="notice warn">'+esc(e.message)+' '+btn("Réessayer","v9Orders","small")+'</div>'}
 })}
 function v9OrderRow(r){

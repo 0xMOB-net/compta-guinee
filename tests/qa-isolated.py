@@ -107,12 +107,12 @@ def check_footer(p,label):
     assert nav.locator("button > span:last-child").all_text_contents()==["Accueil","Stock","Vente","Bilans","Plus"]
     for route,label_text in [("products","Stock"),("reports","Bilans"),("settings","Plus")]:
         nav.locator('[data-nav="'+route+'"]').click();expect(nav.locator('[aria-current="page"]')).to_contain_text(label_text);width(p)
-    expect(p.locator(".app-version")).to_contain_text("15.0.0")
+    expect(p.locator(".app-version")).to_contain_text("16.0.0")
     p.locator(".top-market").click();ready(p)
     expect(p.locator("body")).to_have_class(re.compile(r"public-mode"))
     expect(nav.locator('[aria-current="page"]')).to_contain_text("Accueil")
     width(p)
-    print("PASS navigation V15", label, "cinq cibles accessibles, pied flottant, aucune superposition, favoris directs, boutiques, messages, publication, profil, espace privé et retour", flush=True)
+    print("PASS navigation V16", label, "cinq cibles accessibles, pied flottant, aucune superposition, favoris directs, boutiques, messages, publication, profil, espace privé et retour", flush=True)
 
 def check_browser(browser,label,viewport,full=False):
     ctx=browser.new_context(viewport=viewport,screen=viewport,device_scale_factor=1,service_workers="block",is_mobile=label=="iPhone simulé Chromium",has_touch=label!="Ordinateur")
@@ -340,7 +340,8 @@ def check_gallery(browser, legacy=False):
     p.locator("[data-gallery-cover='1']").click()
     assert p.locator(".gallery-preview-tile img").first.get_attribute("src")==before
     p.locator("[data-gallery-remove='7']").click();expect(p.locator(".gallery-preview-tile")).to_have_count(7)
-    p.locator("#marketPhoto").set_input_files(inputs[:1]);expect(p.locator(".gallery-preview-tile")).to_have_count(8)
+    expect(p.locator("#marketCamera")).to_have_attribute("capture","environment")
+    p.locator("#marketCamera").set_input_files(inputs[:1]);expect(p.locator(".gallery-preview-tile")).to_have_count(8)
     expect(p.locator(".gallery-hint")).to_contain_text("première photo")
     p.evaluate("closeModal();publishForm()")
     expect(p.locator(".gallery-preview-tile")).to_have_count(8)
@@ -374,7 +375,8 @@ def check_store_chat(browser):
     items=[dict(listing(10100+i),shop_id=shop["id"],title=("Article unique" if i==28 else "Article "+str(i)),image_path=None) for i in range(29)]
     conv=[dict(id=str(uuid.UUID(int=71000+i)),listing_id=DATA[i]["id"],buyer_id=A,seller_id=SELLER,listing_title="Article "+str(i),seller_name="Boutique "+("Alpha" if i==0 else "Beta"),buyer_name="Client",last_at="2026-12-01T10:00:00Z",created_at="2026-12-01T09:00:00Z",last_sender=SELLER,last_preview="Bonjour") for i in range(2)]
     messages={c["id"]:[dict(id=str(uuid.UUID(int=72000+i)),sender_id=SELLER,body="Bonjour",created_at=c["last_at"])] for i,c in enumerate(conv)}
-    reads={conv[1]["id"]:conv[1]["last_at"]}; posts=[]; order_posts=[]; orders={}
+    reads={conv[1]["id"]:conv[1]["last_at"]}; posts=[]; order_posts=[]; orders={}; deliveries={}
+    courier=dict(listing(20100),owner_id=B,title="Moto livraison express",category="Services",kind="service",delivery_option="courier_service",seller_name="Livreur test",public_phone="224620000001",image_path=None)
     def mock(r):
         u=urlparse(r.request.url)
         if r.request.url.startswith(SITE+"/"): return r.continue_()
@@ -390,7 +392,8 @@ def check_store_chat(browser):
             off=int(q.get("offset",["0"])[0]);lim=int(q.get("limit",["100"])[0]);return send(rows[off:off+lim])
         if u.path.endswith("/cg_shops") and method=="GET": return send([shop] if not eq("id") or eq("id")==shop["id"] else [])
         if u.path.endswith("/cg_listings") and method=="GET":
-            rows=items if eq("shop_id")==shop["id"] else DATA[:25]+items
+            rows=items if eq("shop_id")==shop["id"] else DATA[:25]+items+[courier]
+            if eq("delivery_option"): rows=[x for x in rows if x.get("delivery_option")==eq("delivery_option")]
             if eq("id"): rows=[x for x in rows if x["id"]==eq("id")]
             if eq("city"): rows=[x for x in rows if x["city"]==eq("city")]
             if "or" in q:
@@ -417,6 +420,14 @@ def check_store_chat(browser):
                 o=orders[eq("id")]
                 if eq("status")!=o["status"]: return send([])
                 o.update(r.request.post_data_json);return send([o])
+        if u.path.endswith("/cg_delivery_requests"):
+            if method=="POST":
+                d=r.request.post_data_json;order=orders[d["order_id"]]
+                row=dict(d,requester_id=A,buyer_id=A,seller_id=SELLER,courier_id=B,courier_name=courier["seller_name"],order_title=order["title"],city="Conakry",status="requested",created_at="2026-12-01T10:00:00Z")
+                deliveries[d["id"]]=row;return send([row],201)
+            if method=="GET": return send(list(deliveries.values()))
+            if method=="PATCH":
+                deliveries[eq("id")].update(r.request.post_data_json);return send([deliveries[eq("id")]])
         if u.path.endswith("/cg_messages"):
             if method=="POST":
                 d=r.request.post_data_json;posts.append(d["id"]);rows=messages[d["conversation_id"]]
@@ -481,13 +492,35 @@ def check_store_chat(browser):
     p.locator("#f_quantity").fill("3");expect(p.locator("#orderTotal")).to_contain_text("30")
     p.locator("#f_buyer_phone").fill("620000000")
     p.locator("#modalForm button[type=submit]").click()
+    expect(p.locator(".order-confirmation")).to_be_visible()
+    expect(p.locator(".order-confirmation a")).to_have_attribute("href", re.compile("^https://wa.me/"))
+    act(p,"v9Orders")
     expect(p.locator(".v9-order")).to_have_count(1)
     assert len(orders)==1 and len(order_posts)==1
     expect(p.locator(".order-steps [aria-current=step]")).to_contain_text("Demandée")
     act(p,"v10OrdersFilter:sell");expect(p.locator(".v9-order")).to_have_count(0)
     act(p,"v10OrdersFilter:buy");expect(p.locator(".v9-order")).to_have_count(1)
     width(p)
-    p.evaluate("closeModal()");identity(p,B);assert p.evaluate("orderRows.length===0 && orderRequests.size===0")
+    # The backend/other participant confirms the same synthetic order.
+    next(iter(orders.values()))["status"]="accepted"
+    p.evaluate("showOrders()")
+    act(p,"deliveryPick:"+next(iter(orders)))
+    expect(p.locator(".courier-choice")).to_have_count(1)
+    expect(p.locator(".courier-choice")).to_contain_text("Moto livraison express")
+    expect(p.locator(".courier-choice a")).to_have_attribute("href",re.compile("^https://wa.me/"))
+    p.once("dialog",lambda d:d.accept())
+    act(p,"deliveryRequest:"+next(iter(orders))+":"+courier["id"])
+    expect(p.locator('[data-action="deliveryMine"]')).to_be_visible()
+    act(p,"deliveryMine")
+    expect(p.locator(".v9-order")).to_contain_text("Livreur test")
+    expect(p.locator(".v9-order")).to_contain_text("Demandée")
+    assert len(deliveries)==1 and "buyer_phone" not in next(iter(deliveries.values()))
+    p.evaluate("closeModal();browseMarket('livreurs')")
+    expect(p.locator(".market-card")).to_have_count(1)
+    expect(p.locator(".delivery-badge")).to_contain_text("Service de livraison")
+    act(p,"marketDetail:"+courier["id"])
+    expect(p.locator(".delivery-detail")).to_contain_text("Service de livraison");width(p)
+    p.evaluate("closeModal()");identity(p,B);assert p.evaluate("orderRows.length===0 && orderRequests.size===0 && deliveryRows.length===0")
     assert not errors,errors
     print("PASS boutique : pagination, tri, recherche isolée, favori, partage ; chat : non lus, brouillon, relance sans doublon, changement de compte ; commandes : total, confirmation perdue, filtres, progression et isolation ; mode économie de données",flush=True)
     ctx.close()

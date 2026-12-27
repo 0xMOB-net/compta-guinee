@@ -72,7 +72,7 @@ dashboard = function() {
 };
 const baseSettings = settingsPage;
 settingsPage = function() {
-  return baseSettings().replace(/Version pilote [\d.]+/,"Version "+(document.querySelector('meta[name="application-version"]')?.content||"15.0.0"))+syncPanel()+(loginId()?'<section class="panel">'+setting("download","Copies de conflit","Conservez ou exportez les versions écartées.",btn("Voir les copies","syncArchives","small"))+'</section>':"")+
+  return baseSettings().replace(/Version pilote [\d.]+/,"Version "+(document.querySelector('meta[name="application-version"]')?.content||"16.0.0"))+syncPanel()+(loginId()?'<section class="panel">'+setting("download","Copies de conflit","Conservez ou exportez les versions écartées.",btn("Voir les copies","syncArchives","small"))+'</section>':"")+
     '<section class="panel"><div class="panel-head"><h2>Espaces</h2></div>'+
     setting("market","Madina Marché","Recherchez des produits sur le marché public.",btn("Ouvrir","marketNav","small","market"))+
     setting("house","Mes logements","Loyers et gestion privée.",'<button class="btn small" data-nav="rentals">Ouvrir</button>')+
@@ -90,7 +90,7 @@ navTo = function(route) {
   if(route==="trainingAccount")loadTrainingAccount();
 };
 function browseMarket(tab="annonces") {
-  if(!["annonces","boutiques","favoris"].includes(tab))return;
+  if(!["annonces","boutiques","favoris","livreurs"].includes(tab))return;
   if(closeModal()===false)return;
   if(marketSample)setDemoMode(false);
   marketTab=tab;

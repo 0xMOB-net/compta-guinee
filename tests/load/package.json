@@ -1,0 +1,1 @@
+{"name":"madina-load-local","private":true,"type":"module","scripts":{"test":"node load.mjs"},"dependencies":{"embedded-postgres":"17.12.0-beta.19","pg":"8.23.1"}}

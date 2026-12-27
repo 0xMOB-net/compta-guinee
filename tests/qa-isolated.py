@@ -340,7 +340,8 @@ def check_gallery(browser, legacy=False):
     p.locator("[data-gallery-cover='1']").click()
     assert p.locator(".gallery-preview-tile img").first.get_attribute("src")==before
     p.locator("[data-gallery-remove='7']").click();expect(p.locator(".gallery-preview-tile")).to_have_count(7)
-    p.locator("#marketPhoto").set_input_files(inputs[:1]);expect(p.locator(".gallery-preview-tile")).to_have_count(8)
+    expect(p.locator("#marketCamera")).to_have_attribute("capture","environment")
+    p.locator("#marketCamera").set_input_files(inputs[:1]);expect(p.locator(".gallery-preview-tile")).to_have_count(8)
     expect(p.locator(".gallery-hint")).to_contain_text("première photo")
     p.evaluate("closeModal();publishForm()")
     expect(p.locator(".gallery-preview-tile")).to_have_count(8)
@@ -481,6 +482,9 @@ def check_store_chat(browser):
     p.locator("#f_quantity").fill("3");expect(p.locator("#orderTotal")).to_contain_text("30")
     p.locator("#f_buyer_phone").fill("620000000")
     p.locator("#modalForm button[type=submit]").click()
+    expect(p.locator(".order-confirmation")).to_be_visible()
+    expect(p.locator(".order-confirmation a")).to_have_attribute("href", re.compile("^https://wa.me/"))
+    act(p,"v9Orders")
     expect(p.locator(".v9-order")).to_have_count(1)
     assert len(orders)==1 and len(order_posts)==1
     expect(p.locator(".order-steps [aria-current=step]")).to_contain_text("Demandée")

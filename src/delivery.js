@@ -1,8 +1,8 @@
 "use strict";
-// V16 — delivery coordination, public courier directory and store sharing.
+// V17 — delivery coordination, public courier directory and store sharing.
 // Only the order parties can see order contacts. A courier sees a minimal
 // delivery request; address, phone, package/fees are agreed explicitly by chat.
-const DELIVERY_FIELDS="id,order_id,courier_listing_id,requester_id,buyer_id,seller_id,courier_id,courier_name,order_title,city,status,created_at";
+const DELIVERY_FIELDS="id,order_id,courier_listing_id,requester_id,buyer_id,seller_id,courier_id,courier_name,order_title,city,status,created_at,updated_at,provider_code";
 const deliveryLabels={pickup:"Retrait uniquement",delivery:"Livraison possible",courier:"Livreur à convenir",courier_service:"Service de livraison"};
 const deliveryStatus={requested:"Demandée",accepted:"Acceptée",in_transit:"En cours de livraison",delivered:"Remise déclarée",declined:"Refusée",cancelled:"Annulée"};
 let deliveryRows=[],deliveryFetchSeq=0;
@@ -36,7 +36,7 @@ marketAccountPage=function(){
  let html=beforeDeliveryAccount();if(!loginId())return html;
  const deliveryCard='<section class="panel"><div class="panel-head"><h2>Livraisons</h2></div><div class="quick-grid">'+quickTile("Mes livraisons","Demandes, acceptation et suivi","truck","deliveryMine")+quickTile("Trouver un livreur","Contacter un service indépendant","search","browse:livreurs")+quickTile("Je suis livreur","Publier un service de livraison","plus","courierPublish")+'</div></section>';
  const url=ownShop?.visible&&UUID_RE.test(ownShop.id)?shopLink(ownShop.id):"";
- const sharing=url?'<section class="panel shop-share-panel"><div class="panel-head"><h2>Lien de ma boutique</h2></div><p>Partagez votre vitrine sur WhatsApp, Facebook ou ailleurs.</p><input class="shop-share-url" readonly aria-label="Lien public de ma boutique" value="'+esc(url)+'"><div class="inline-actions">'+btn("Copier le lien","copyShop:"+ownShop.id,"small","copy")+btn("Partager","shopShare:"+ownShop.id,"small","share")+'<a class="btn small" target="_blank" rel="noopener noreferrer" href="https://wa.me/?text='+encodeURIComponent(ownShop.name+" sur Madina Marché : "+url)+'">'+ic("message")+' WhatsApp</a></div></section>':"";
+ const sharing=url?'<section class="panel shop-share-panel"><div class="panel-head"><h2>Lien de ma boutique</h2></div><p>Partagez votre vitrine sur WhatsApp, Facebook ou ailleurs.</p><input class="shop-share-url" readonly aria-label="Lien public de ma boutique" value="'+esc(url)+'"><div class="inline-actions">'+btn("Copier le lien","copyShop:"+ownShop.id,"small","copy")+btn("Partager","shopShare:"+ownShop.id,"small","share")+shopShareWhatsApp(ownShop)+'</div></section>':"";
  const marker='<section class="panel"><div class="panel-head"><h2>Mes annonces';
  return html.includes(marker)?html.replace(marker,sharing+deliveryCard+marker):html+sharing+deliveryCard;
 };
@@ -63,7 +63,7 @@ function deliveryActions(r){
 }
 function deliveryRow(r){
  const role=r.courier_id===loginId()?"Livreur":r.seller_id===loginId()?"Vendeur":"Acheteur";
- return '<article class="v9-order"><div class="v9-order-top"><small>'+role+' · '+esc(r.city)+'</small><span class="v9-status">'+esc(deliveryStatus[r.status]||r.status)+'</span></div><b>'+esc(r.order_title)+'</b><p>Livreur : '+esc(r.courier_name)+'</p><div class="inline-actions">'+deliveryActions(r)+'</div>'+(role==="Livreur"?'<small>Convenez des frais et du lieu en privé avant le départ. La remise déclarée ne confirme pas le paiement.</small>':"")+'</article>';
+ return '<article class="v9-order"><div class="v9-order-top"><small>'+role+' · '+esc(r.city)+'</small><span class="v9-status">'+esc(deliveryStatus[r.status]||r.status)+'</span></div><b>'+esc(r.order_title)+'</b><p>Livreur : '+esc(r.courier_name)+'</p><div class="inline-actions">'+deliveryActions(r)+btn("Historique","deliveryHistory:"+r.id,"small","clock")+'</div><small>Réf. '+esc(r.id.slice(0,8).toUpperCase())+' · Livreur indépendant</small>'+(role==="Livreur"?'<small>Convenez des frais et du lieu en privé avant le départ. La remise déclarée ne confirme pas le paiement.</small>':"")+'</article>';
 }
 async function showDeliveries(){requireAccount(async()=>{
  const owner=loginId();modal("Mes livraisons",'<div class="market-loading" role="status">Chargement…</div>');const form=$("#modalForm");
@@ -71,6 +71,17 @@ async function showDeliveries(){requireAccount(async()=>{
   form.querySelector(".form-body").innerHTML='<div class="inline-actions">'+btn("Actualiser","deliveryMine","small","swap")+btn("Mes commandes","v9Orders","small","receipt")+'</div><div class="notice">Suivi déclaré par les participants, sans GPS. Les frais, le colis et l’adresse se conviennent en privé.</div>'+(rows.length?rows.map(deliveryRow).join(""):'<div class="market-empty"><h2>Aucune demande de livraison</h2><p>Choisissez un livreur depuis une commande acceptée, ou publiez votre service.</p>'+btn("Trouver un livreur","browse:livreurs","primary","truck")+'</div>');
  }catch(e){if(owner===loginId()&&form===$("#modalForm"))form.querySelector(".form-body").innerHTML='<div class="notice warn">'+esc(e.message)+' '+btn("Réessayer","deliveryMine","small")+'</div>'}
 })}
+async function showDeliveryHistory(id){
+ const owner=loginId(),row=deliveryRows.find(r=>r.id===id);if(!owner||!row||!UUID_RE.test(id))return;
+ modal("Historique de livraison",'<div class="market-loading" role="status">Chargement…</div>');const form=$("#modalForm");
+ try{
+  const events=await rest("cg_delivery_events",{select:"id,status,event_kind,actor_role,created_at",delivery_id:"eq."+id,order:"id.asc",limit:"100"},{auth:true});
+  if(owner!==loginId()||form!==$("#modalForm"))return;
+  const roles={buyer:"Acheteur",seller:"Vendeur",courier:"Livreur"};
+  const items=events.map(e=>'<li><b>'+esc(deliveryStatus[e.status]||e.status)+'</b><small>'+esc(e.event_kind==="snapshot"?"État repris lors de la mise à jour":roles[e.actor_role]||"Système")+' · '+esc(new Date(e.created_at).toLocaleString("fr-FR",{timeZone:"Africa/Conakry"}))+'</small></li>').join("");
+  form.querySelector(".form-body").innerHTML='<div class="inline-actions">'+btn("Retour aux livraisons","deliveryMine","small","back")+'</div><p>Réf. '+esc(row.id.slice(0,8).toUpperCase())+'</p>'+(items?'<ol class="delivery-history">'+items+'</ol>':'<p>Aucun événement enregistré.</p>')+'<small>Historique serveur des actions déclarées, pas une preuve de position ou de paiement.</small>';
+ }catch(e){if(owner===loginId()&&form===$("#modalForm"))form.querySelector(".form-body").innerHTML='<p class="notice warn">'+esc(e.message)+'</p>'+btn("Retour","deliveryMine","small")}
+}
 async function deliveryTransition(id,status){
  const owner=loginId(),r=deliveryRows.find(x=>x.id===id);if(!owner||!r||!deliveryStatus[status])return;
  if(!confirm("Confirmer : "+deliveryStatus[status]+" ?"))return;
@@ -79,11 +90,15 @@ async function deliveryTransition(id,status){
 }
 const beforeDeliveryOrderRow=v9OrderRow;
 v9OrderRow=function(row){
- const html=beforeDeliveryOrderRow(row),seller=row.seller_id===loginId();
+ let html=beforeDeliveryOrderRow(row);const seller=row.seller_id===loginId();
  let extra=seller?waLink(row.buyer_phone,"Bonjour, concernant votre commande "+row.title+" sur Madina Marché. Convenons de la remise.","Écrire à l’acheteur"):"";
  if(!seller)extra+=btn("Voir l’annonce","marketDetail:"+row.listing_id,"small","message");
  if(["accepted","ready"].includes(row.status)){
   const request=deliveryRows.find(x=>x.order_id===row.id&&deliveryActive(x));
+  if(request){
+   if(seller){html=html.replace(btn("Annuler","v9OrderState:"+row.id+":cancelled","small"),"");extra+='<small>Gérez d’abord la livraison avant une annulation.</small>'}
+   if(!seller&&request.status!=="delivered"){html=html.replace(btn("Confirmer réception","v9OrderState:"+row.id+":completed","small"),"");extra+='<small>La réception sera confirmable après la remise déclarée.</small>'}
+  }
   extra+=request?btn("Livraison : "+deliveryStatus[request.status],"deliveryMine","small","truck"):btn("Choisir un livreur","deliveryPick:"+row.id,"small","truck");
  }
  return extra?html.replace("</article>",'<div class="inline-actions delivery-order-actions">'+extra+'</div></article>'):html;
@@ -116,6 +131,7 @@ marketPlusAction=function(value){const [k,v,w]=value.split(":");switch(k){
  case "courierPublish":courierPublish();return true;
  case "copyShop":copyShopLink(v);return true;
  case "deliveryMine":showDeliveries();return true;
+ case "deliveryHistory":showDeliveryHistory(v);return true;
  case "deliveryPick":chooseCourier(v);return true;
  case "deliveryRequest":requestCourier(v,w);return true;
  case "deliveryState":deliveryTransition(v,w);return true;

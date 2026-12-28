@@ -584,3 +584,10 @@ body.public-mode .demo-entry .btn{min-height:34px;background:#fff;border:1px sol
 .order-confirm-icon svg{width:28px;height:28px}
 .order-confirmation .inline-actions{justify-content:center}
 @media(max-width:360px){.courier-intro{flex-direction:column;align-items:stretch}.gallery-upload{font-size:12px}}
+/* V17 — keep WhatsApp sharing distinct from contacting the seller. */
+.shop-wa-share{color:#146c48;border-color:#a9d8bd;background:#f0faf3;white-space:normal}
+.delivery-history{list-style:none;padding:0 0 0 15px;margin:16px 0;border-left:2px solid #cde2d5}
+.delivery-history li{position:relative;padding:0 0 18px 12px;display:grid;gap:4px}
+.delivery-history li:before{content:"";position:absolute;left:-21px;top:3px;width:10px;height:10px;background:#166c4e;border:2px solid white;border-radius:50%}
+.delivery-history li small{color:var(--muted,#68776f)}
+.delivery-order-actions small{flex:1 0 100%;line-height:1.4}

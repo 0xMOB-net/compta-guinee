@@ -107,12 +107,12 @@ def check_footer(p,label):
     assert nav.locator("button > span:last-child").all_text_contents()==["Accueil","Stock","Vente","Bilans","Plus"]
     for route,label_text in [("products","Stock"),("reports","Bilans"),("settings","Plus")]:
         nav.locator('[data-nav="'+route+'"]').click();expect(nav.locator('[aria-current="page"]')).to_contain_text(label_text);width(p)
-    expect(p.locator(".app-version")).to_contain_text("16.0.0")
+    expect(p.locator(".app-version")).to_contain_text("17.0.0")
     p.locator(".top-market").click();ready(p)
     expect(p.locator("body")).to_have_class(re.compile(r"public-mode"))
     expect(nav.locator('[aria-current="page"]')).to_contain_text("Accueil")
     width(p)
-    print("PASS navigation V16", label, "cinq cibles accessibles, pied flottant, aucune superposition, favoris directs, boutiques, messages, publication, profil, espace privé et retour", flush=True)
+    print("PASS navigation V17", label, "cinq cibles accessibles, pied flottant, aucune superposition, favoris directs, boutiques, messages, publication, profil, espace privé et retour", flush=True)
 
 def check_browser(browser,label,viewport,full=False):
     ctx=browser.new_context(viewport=viewport,screen=viewport,device_scale_factor=1,service_workers="block",is_mobile=label=="iPhone simulé Chromium",has_touch=label!="Ordinateur")
@@ -428,6 +428,9 @@ def check_store_chat(browser):
             if method=="GET": return send(list(deliveries.values()))
             if method=="PATCH":
                 deliveries[eq("id")].update(r.request.post_data_json);return send([deliveries[eq("id")]])
+        if u.path.endswith("/cg_delivery_events") and method=="GET":
+            d=deliveries.get(eq("delivery_id"))
+            return send([dict(id=1,status="requested",event_kind="transition",actor_role="buyer",created_at="2026-12-01T10:00:00Z")] if d else [])
         if u.path.endswith("/cg_messages"):
             if method=="POST":
                 d=r.request.post_data_json;posts.append(d["id"]);rows=messages[d["conversation_id"]]
@@ -449,6 +452,13 @@ def check_store_chat(browser):
     p.evaluate("shopView("+json.dumps(shop["id"])+")")
     expect(p.locator("#shopCatalogResults .market-card")).to_have_count(24)
     expect(p.locator('a[href="tel:+224620000000"]')).to_be_visible()
+    # Guest sharing is distinct from WhatsApp contact, uses a clean canonical deep link.
+    share=p.locator(".shop-wa-share")
+    expect(share).to_have_count(1)
+    href=share.get_attribute("href");parsed=urlparse(href);msg=parse_qs(parsed.query)["text"][0]
+    assert parsed.netloc=="wa.me" and parsed.path=="/" and "Boutique Alpha" in msg
+    assert msg.splitlines()[-1]==SITE+"/?boutique="+shop["id"] and share.get_attribute("rel")=="noopener noreferrer"
+    assert p.evaluate("shopWhatsAppHref({...shopCatalog.shop,visible:false})")==""
     act(p,"shopMore");expect(p.locator("#shopCatalogResults .market-card")).to_have_count(29)
     p.locator("#shopCatalogSort").select_option("expensive")
     expect(p.locator("#shopCatalogResults .market-card-info strong").first).to_contain_text("5\u202f074\u202f000")
@@ -461,7 +471,13 @@ def check_store_chat(browser):
     assert p.evaluate("marketRows.map(x=>x.id)")==before
     p.goto(SITE+"/?boutique="+shop["id"],wait_until="domcontentloaded")
     expect(p.locator("#shopCatalogResults .market-card")).to_have_count(24)
-    p.evaluate("closeModal()");identity(p,A)
+    p.evaluate("closeModal()");identity(p,SELLER)
+    p.evaluate("navTo('marketAccount');loadOwn()")
+    expect(p.locator(".shop-share-panel .shop-wa-share")).to_be_visible()
+    owner_href=p.locator(".shop-share-panel .shop-wa-share").get_attribute("href")
+    assert owner_href==href
+    expect(p.locator(".shop-share-url")).to_have_value(SITE+"/?boutique="+shop["id"])
+    identity(p,A)
     expect(p.locator(".mobile-nav [data-nav-unread]")).to_have_text("1")
     expect(p.locator(".mobile-nav [data-nav-unread]")).to_be_visible()
     p.locator('.mobile-nav [data-action="chatInbox"]').click()
@@ -515,6 +531,14 @@ def check_store_chat(browser):
     expect(p.locator(".v9-order")).to_contain_text("Livreur test")
     expect(p.locator(".v9-order")).to_contain_text("Demandée")
     assert len(deliveries)==1 and "buyer_phone" not in next(iter(deliveries.values()))
+    act(p,"deliveryHistory:"+next(iter(deliveries)))
+    expect(p.locator(".delivery-history")).to_contain_text("Demandée")
+    expect(p.locator(".delivery-history")).to_contain_text("Acheteur");width(p)
+    next(iter(orders.values()))["status"]="ready"
+    p.evaluate("showOrders()")
+    expect(p.locator('[data-action^="v9OrderState:"][data-action$=":completed"]')).to_have_count(0)
+    expect(p.locator(".delivery-order-actions")).to_contain_text("réception sera confirmable")
+
     p.evaluate("closeModal();browseMarket('livreurs')")
     expect(p.locator(".market-card")).to_have_count(1)
     expect(p.locator(".delivery-badge")).to_contain_text("Service de livraison")

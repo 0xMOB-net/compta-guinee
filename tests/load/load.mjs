@@ -13,7 +13,7 @@ const server=new EmbeddedPostgres({databaseDir:join(dir,"db"),user:"postgres",pa
 const cfg={host:"127.0.0.1",port,user:"postgres",password,database:"postgres"};
 let started=false,admin,pool;
 const COUNT=100000;
-const files=["schema.sql","hardening-v4.1.sql","chat-v7.sql","migration_v9.sql","v15-production-performance.sql","migration_v16_gallery.sql","migration_v16_delivery.sql"];
+const files=["schema.sql","hardening-v4.1.sql","chat-v7.sql","migration_v9.sql","v15-production-performance.sql","migration_v16_gallery.sql","migration_v16_delivery.sql","migration_v17_delivery_integrity.sql"];
 const q=async(sql,params)=>admin.query(sql,params);
 const percent=(v,p)=>v[Math.min(v.length-1,Math.floor(v.length*p))];
 async function stage(label,clients,rounds,queries){
@@ -38,7 +38,7 @@ try{
  await q(`CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN; CREATE ROLE service_role NOLOGIN;
  CREATE SCHEMA auth; CREATE SCHEMA storage; CREATE SCHEMA extensions;
  CREATE TABLE auth.users(id uuid PRIMARY KEY,email text);
- CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$SELECT NULLIF(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
+ CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$SELECT COALESCE(NULLIF(current_setting('request.jwt.claim.sub',true),''),NULLIF(current_setting('request.jwt.claims',true),'')::jsonb->>'sub')::uuid$$;
  CREATE FUNCTION auth.jwt() RETURNS jsonb LANGUAGE sql STABLE AS $$SELECT COALESCE(NULLIF(current_setting('request.jwt.claims',true),''),'{}')::jsonb$$;
  GRANT USAGE ON SCHEMA public,auth,storage TO anon,authenticated,service_role;
  CREATE TABLE storage.buckets(id text PRIMARY KEY,name text,public boolean,file_size_limit int,allowed_mime_types text[]);
@@ -46,6 +46,8 @@ try{
  ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
  CREATE FUNCTION storage.foldername(text) RETURNS text[] LANGUAGE sql IMMUTABLE AS $$SELECT string_to_array($1,'/')$$;`);
  for(const f of files){await q(await readFile(new URL("backend/"+f,root),"utf8"));console.log("MIGRATION OK",f)}
+ const deliveryTest=(await readFile(new URL("tests/qa-db-delivery.sql",root),"utf8")).split("\n").filter(x=>!x.startsWith("\\")).join("\n");
+ const result=await q(deliveryTest);console.log("DELIVERY REGRESSION OK",result.at(-1)?.rows);
  // All fixture rows are generated in this isolated cluster. No production URLs, data or credentials.
  await q("INSERT INTO auth.users(id,email) SELECT md5('owner-'||n)::uuid,'qa'||n||'@invalid.test' FROM generate_series(1,5000) n");
  await q("INSERT INTO public.cg_shops(id,owner_id,name,category,city,public_phone) SELECT md5('shop-'||n)::uuid,md5('owner-'||n)::uuid,'Boutique fictive '||n,'Alimentation',(ARRAY['Conakry','Kindia','Labé','Kankan','Dubréka'])[1+n%5],'224000000000' FROM generate_series(1,1000) n");
